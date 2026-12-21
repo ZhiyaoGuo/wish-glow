@@ -1,5 +1,64 @@
 # 变更与验收记录
 
+## 2026-12-21 · v0.2 东方鎏金 · 第一轮视觉改造 · 验收通过
+
+本轮只调整颜色、材质、光影和界面主题。树形生成算法、圣诞树几何、照片系统、手势识别与交互逻辑保持不变。
+
+### 改动范围
+
+- 新增 `theme.js`，集中管理背景色、金色色阶、红色装饰、粒子大小与亮度、各粒子层的闪烁与透明度、环境光、辉光强度、动画速度，以及界面和贺卡使用的颜色。脚本在 `<head>` 中最先加载，并同步写入 CSS 自定义属性。
+- `tree.js`：针叶与星尘改用从暗金到暖白高光的金色色阶；针叶、闪光、星灯三层粒子分别设置大小、透明度、亮度、色温和闪烁速度，少量粒子叠加为高亮星光；丝带、挂饰、礼盒、糖果、雪花挂件与树顶星统一到主题色；辉光和树顶呼吸动画接入主题。
+- `night.js`：夜空改为极暗红黑、深酒红、暗朱红渐变，叠加暖红环境光与低对比云雾；原六角雪花绘制改为金色浮尘，保留细小浮尘、较大虚焦光斑及原有前后景动画。
+- `style.css`、`gift.css`、`index.html`：按钮、弹层、祝福浮层与贺卡纹章改用酒红鎏金主题变量，布局、字号、响应式断点和照片纸框不变。
+- `app.js` 只将照片放大遮罩颜色和自动旋转速度接入主题，照片纹理、尺寸计算和交互逻辑未改。
+- 原 `docs/baseline/` 历史基准未覆盖。本轮流拍存放在 [docs/screenshots/v0.2](screenshots/v0.2/)。
+
+### 实测环境
+
+Windows 11 家庭中文版 10.0.26300，Chrome 159.0.8154.110（有界面模式），1920×1080 视口，DPR 1，WebGL 2，ANGLE / NVIDIA GeForce RTX 4060 Laptop GPU（Direct3D 11），显示器刷新率 240 Hz。页面由本机静态服务 `http://127.0.0.1:51895/` 提供。
+
+### 视觉对照
+
+静止对照启用 `prefers-reduced-motion: reduce`，普通交互在正常动画模式下复核。修改前取自本轮开始时的 v0.1 画面。
+
+| 状态 | 修改前 | 修改后 | 并排对照 |
+| --- | --- | --- | --- |
+| 树形 | [before-tree.png](screenshots/v0.2/before-tree.png) | [after-tree.png](screenshots/v0.2/after-tree.png) | [对照图](screenshots/v0.2/compare-tree.png) |
+| 星环 | [before-orbit.png](screenshots/v0.2/before-orbit.png) | [after-orbit.png](screenshots/v0.2/after-orbit.png) | [对照图](screenshots/v0.2/compare-orbit.png) |
+| 树顶祝福 | [before-wish.png](screenshots/v0.2/before-wish.png) | [after-wish.png](screenshots/v0.2/after-wish.png) | [对照图](screenshots/v0.2/compare-wish.png) |
+| 祝福卡 | [before-gift.png](screenshots/v0.2/before-gift.png) | [after-gift.png](screenshots/v0.2/after-gift.png) | [对照图](screenshots/v0.2/compare-gift.png) |
+| 玩法说明 | [before-guide.png](screenshots/v0.2/before-guide.png) | [after-guide.png](screenshots/v0.2/after-guide.png) | [对照图](screenshots/v0.2/compare-guide.png) |
+| 第 1 张照片放大 | 沿用 [第 0 阶段基准](baseline/wishglow-photo.png) | [after-photo.png](screenshots/v0.2/after-photo.png) | — |
+
+### 已实际验证
+
+| 检查项 | 操作与结果 |
+| --- | --- |
+| 场景加载 | 9 张示例照片全部出现；1920×1080 画布为 1920×1080；主题版本为 `0.2 / 东方鎏金`，CSS 变量与 `<meta name="theme-color">` 同步为 `#080204` |
+| 按钮与星环 | 点「展开照片」进入星环并显示「聚成树」；再点「聚成树」回到树形，按钮文案恢复为「展开照片」 |
+| 键盘与照片 | 在星环按 →、Enter 打开第 1 张（1 / 9），按两次 Esc 依次关闭照片、回到树形 |
+| 拖动 | 在树形区域按住拖动 160 像素，树体与挂饰旋转，照片仍保持在可点击位置（[拖动后截图](screenshots/v0.2/after-tree-dragged.png)） |
+| 树顶与弹层 | 点击树顶星打开祝福浮层，点「收起祝福」关闭；玩法说明、祝福卡弹窗打开后，分别点击关闭按钮均能恢复原场景 |
+| 减少动态效果 | `prefers-reduced-motion: reduce` 下初始画面静止，按钮、键盘和弹层仍可用 |
+| 普通动画 | 自动旋转正常；树形和星环绕帧测量期间无超过 25 ms 的帧 |
+| 控制台与网络 | 无未捕获异常、无 HTTP 错误、无网络失败；两次页面加载共 42 个请求。控制台只有原版就存在的两次 Three.js 全局脚本弃用警告 |
+
+性能为浏览器 `requestAnimationFrame` 3.2 秒采样，修改后版本连续测试两次。绝对帧率受 240 Hz 显示器和本机 GPU 影响，不直接代表现场大屏；本轮主要看修改前后的相对变化。
+
+| 场景 | 修改前 | 修改后 | 帧率变化 |
+| --- | --- | --- | --- |
+| 树形 | 238.7 fps，平均 4.19 ms，p95 4.3 ms | 230.9–236.5 fps，平均 4.23–4.33 ms，p95 4.3–5.0 ms | 约 -1% 至 -3% |
+| 星环 | 238.4 fps，平均 4.19 ms，p95 4.4 ms | 236.4–240.0 fps，平均 4.17–4.23 ms，p95 4.4 ms | 约 -1% 至 +1% |
+
+### 仍需人工验证
+
+- [ ] 在年会大屏上确认金色粒子的高光是否过亮、红色文字在暗场中的距离可读性，以及深酒红背景在现场灯光下的层次；如需调整，只需修改 `theme.js`。
+- [ ] 真实摄像头下的张掌、食指选图、轻捏、握拳，以及多人入镜和现场光照。手势模块本轮的代码未改，但真实识别仍需按原计划实机复核。
+- [ ] 触摸屏实机拖拽与点选；本轮鼠标、键盘和自动化浏览器检查不等同于物理触控。
+- [ ] 浏览器全屏、实际 16:9 投屏链路与连续长时间运行。
+
+用户于 2026-12-21 验收通过。本阶段以独立提交归档（提交信息：`v0.2 东方鎏金：第一轮视觉改造`），未推送。标题、祝福文案和照片素材均未改动。
+
 ## 2026-12-19 · 第 0 阶段 · 待用户验收
 
 本轮以 20:44（北京时间）复制的「冬日心愿」工作目录为基准，独立迁入 10 个应用文件、9 张原创示例图和 8 个第三方文件。删除返回展厅链接，隔离相册库名。新仓库使用 `main` 分支，尚未提交或推送。

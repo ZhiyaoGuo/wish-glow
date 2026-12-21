@@ -9,6 +9,7 @@
   const modalOpen = () => guide.open || card.open;
   const stage=$('#stage'), mode=$('#mode'), greet=$('#greet');
   const notice = $('#notice');
+  const theme = window.WishGlowTheme;
   let noticeTimer;
   function say(text) {
     notice.textContent=text;
@@ -44,7 +45,7 @@
   const perspective=tree.distance;
   const isFile=location.protocol==='file:';
   const shade=new THREE.Mesh(new THREE.PlaneGeometry(90,90),
-    new THREE.MeshBasicMaterial({color:0x011418,transparent:true,depthWrite:false,opacity:0}));
+    new THREE.MeshBasicMaterial({color:theme.background.deep,transparent:true,depthWrite:false,opacity:0}));
   shade.position.z=8.1;
   shade.renderOrder=5;
   tree.scene.add(shade);
@@ -384,7 +385,7 @@
     if(!reduce.matches) {
       time+=dt;
       if(!dragging && !moving && !modalOpen() && selected<0 && keyFocus<0 && highlight<0) {
-        yaw+=dt*mix(0.071,0.041,expansion);
+        yaw+=dt*theme.animation.speed*theme.animation.rotation*mix(0.071,0.041,expansion);
       }
     }
     if(reduce.matches)expansion=target;

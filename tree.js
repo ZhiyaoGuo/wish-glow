@@ -1,10 +1,18 @@
 // 所有场景物体以树心为原点，共用透视相机和深度缓冲。
 function winterTree(canvas) {
   const T = THREE;
+  const theme = window.WishGlowTheme;
+  const P = theme.particles, D = theme.decoration, A = theme.ambient, GL = theme.glow;
+  const animation = theme.animation;
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(35,1,0.1,80);
   const renderer = new T.WebGLRenderer({canvas, alpha:true, antialias:true, powerPreference:'high-performance'});
   const {sin,cos,PI,pow,sqrt} = Math, tau = PI * 2;
   const mix = T.MathUtils.lerp;
+  const rawVec = hex => {
+    const n = parseInt(hex.slice(1),16);
+    return 'vec3(' + [(n>>16&255)/255,(n>>8&255)/255,(n&255)/255].map(v=>v.toFixed(4)).join(',') + ')';
+  };
+  const linearVec = hex => 'vec3(' + new T.Color(hex).toArray().map(v=>v.toFixed(4)).join(',') + ')';
   let seed = 747;
   function rand() {
     seed = Math.imul(1664525,seed)+1013904223 | 0;
@@ -22,19 +30,18 @@ function winterTree(canvas) {
   const ball = new T.SphereGeometry(1,26,18);
   const box = new T.BoxGeometry();
   const solid = (color,shine=30) => new T.MeshPhongMaterial({
-    color,specular:0xffd59b,shininess:shine,side:T.DoubleSide
+    color,specular:D.finish.specular,shininess:shine,side:T.DoubleSide
   });
-  const gold = solid(0xf6ac3c,44), cream = solid(0xffe8b2,44);
-  const red = solid(0xb4071e,44), ivory = solid(0xfff8e8,60);
-  const worldLight = new T.HemisphereLight(0xfff9ee,0x5a8a85,1.08);
+  const gold = solid(D.gold.base,D.finish.gold), red = solid(D.red.base,D.finish.red);
+  const worldLight = new T.HemisphereLight(A.hemisphere.sky,A.hemisphere.ground,A.hemisphere.intensity);
   function sun(x,y,z,color,power){
     const lamp = new T.DirectionalLight(color,power);
     lamp.position.set(x,y,z);scene.add(lamp);
   }
   scene.add(worldLight);
-  sun(-4,6,4,0xffe4b2,2.45);
-  sun(2,4,-3,0xffedc4,3);
-  sun(5,1,4,0xc2ffff,0.5);
+  sun(-4,6,4,A.key.color,A.key.intensity);
+  sun(2,4,-3,A.fill.color,A.fill.intensity);
+  sun(5,1,4,A.rim.color,A.rim.intensity);
   function mesh(parent,geo,mat,p=V(0,0,0),scale=1) {
     const obj = new T.Mesh(geo,mat);
     parent.add(obj);
@@ -67,7 +74,7 @@ function winterTree(canvas) {
   }
   const mist = halo(false), flare = halo(true);
   function glow(group, pos, size, color, opacity, map=mist) {
-    const s = new T.Sprite(new T.SpriteMaterial({map,color,opacity,transparent:true,
+    const s = new T.Sprite(new T.SpriteMaterial({map,color,opacity:Math.min(1,opacity*GL.strength),transparent:true,
       blending:T.AdditiveBlending,depthWrite:false}));
     group.add(s);s.position.copy(pos);s.scale.setScalar(size);
     return s;
@@ -78,9 +85,7 @@ function winterTree(canvas) {
   function dot(target,p,c,r){
     target.push(p.x,p.y,p.z,c.r,c.g,c.b,r,rand()*tau);
   }
-  const greens = [0x04342a,0x085541,0x087751,0x109764,0x187a5a,0x2aa674,
-    0x5bd79c,0x39aa78,0x8beac0,0x8dc984,0xb9ffdd,0xe8fdd1,0xffdc74];
-  const golds = [0xffae32,0xffdc76,0xfff4a2,0xffe3a2,0xfffbdd];
+  const foliage = P.palette.foliage, golds = P.palette.candle, foliageSize = P.sizes.foliage, candleSize = P.sizes.candle;
   const branchCount = narrow ? 800 : 1450;
   const leaves = [], tints = [];
   for(let j=0;j<branchCount;j++){
@@ -102,81 +107,109 @@ function winterTree(canvas) {
       const p = node.clone().addScaledVector(normal,s*(rand()-0.5)*2);
       p.y += (rand()-0.36)*s*1.43;
       const level = Math.floor(rand() ** 2.3 * 12.99);
-      const c = new T.Color(greens[level]).multiplyScalar((0.22 + 0.95*f) * (0.55+0.58*rand()));
+      const c = new T.Color(foliage[level]).multiplyScalar(
+        (P.tone.base + P.tone.depth*f) * (P.tone.variationMin + P.tone.variationSpan*rand())
+      );
       if(i%2===0) {
         const edge = p.clone().addScaledVector(vector,0.11+0.045*rand());
         const off = node.clone().addScaledVector(normal,0.032);
         off.y += 0.014;
         leaves.push(...node.toArray(),...off.toArray(),...edge.toArray());
-        const dark = c.clone().multiplyScalar(0.37);
+        const dark = c.clone().multiplyScalar(P.tone.needleShade);
         tints.push(...dark.toArray(),...dark.toArray(),...c.toArray());
       }
-      dot(dots,p,c,0.009+0.034*rand()**1.5);
+      dot(dots,p,c,foliageSize.min + foliageSize.span*rand()**foliageSize.pow);
     }
-    if (j%2===0) dot(candles,tip,new T.Color(pick(golds)),0.105+rand()**3*0.36);
+    if (j%2===0) dot(candles,tip,new T.Color(pick(golds)),candleSize.min + rand()**candleSize.pow*candleSize.span);
   }
   const needles = new T.BufferGeometry();
   needles.setAttribute('position',attr(leaves,3));
   needles.setAttribute('color',attr(tints,3));
   mesh(trunk,needles,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));
   const pointsUniforms = {clock:{value:0},px:{value:1}};
-  function points(parent,data,bright) {
+  function points(parent,data,kind) {
+    const layer = P.layers[kind];
     const geo = new T.BufferGeometry(), buf = new T.InterleavedBuffer(new Float32Array(data),8);
     for(const [name,offset,size] of [['position',0,3],['color',3,3],['size',6,1],['phase',7,1]]) {
       geo.setAttribute(name,new T.InterleavedBufferAttribute(buf,size,offset));
     }
     const mat = new T.ShaderMaterial({
-      uniforms:pointsUniforms,transparent:bright,depthWrite:!bright,
-      blending:bright?T.AdditiveBlending:T.NormalBlending,
+      uniforms:{
+        clock:pointsUniforms.clock, px:pointsUniforms.px,
+        uBrightness:{value:layer.brightness}, uTwinkle:{value:layer.twinkle},
+        uLight:{value:new T.Vector2(layer.lightMin,layer.lightMax)},
+        uSpeed:{value:new T.Vector2(layer.speedMin,layer.speedMax)},
+        uOpacity:{value:new T.Vector2(layer.opacityMin,layer.opacityMax)},
+        uStar:{value:new T.Vector3(layer.starChance,layer.starBrightness,layer.starSize)},
+        uMinPixel:{value:P.sizes.minPixel}, uTimeScale:{value:animation.speed*animation.twinkle}
+      },
+      transparent:true,depthWrite:!layer.additive,
+      blending:layer.additive?T.AdditiveBlending:T.NormalBlending,
       vertexShader:`
-        uniform float clock, px;
+        uniform float clock, px, uBrightness, uTwinkle, uMinPixel, uTimeScale;
+        uniform vec2 uLight, uSpeed, uOpacity;
+        uniform vec3 uStar;
         attribute float size,phase;
         attribute vec3 color;
         varying vec3 v;
+        varying float vAlpha;
+        float hash11(float p){
+          p = fract(p * 0.1031);
+          p *= p + 33.33;
+          p *= p + p;
+          return fract(p);
+        }
         void main(){
           vec4 mv = modelViewMatrix * vec4(position,1.);
-          float pulse = sin(phase+clock*(1.6+phase*0.33));
+          float pulse = sin(phase + clock * mix(uSpeed.x,uSpeed.y,hash11(phase*0.73+1.3)) * uTimeScale);
+          float light = mix(uLight.x,uLight.y,hash11(phase*1.91+4.7));
+          float star = step(1. - uStar.x, hash11(phase*5.3+7.1));
+          light *= mix(1.,uStar.y,star);
           gl_Position = projectionMatrix * mv;
-          v = color*(1.1+0.52*pulse);
-          gl_PointSize = max(1.,px*size*length(modelMatrix[0].xyz)/-mv.z);
+          v = color*(uBrightness*light + uTwinkle*pulse);
+          vAlpha = mix(uOpacity.x,uOpacity.y,hash11(phase*3.1+2.2));
+          gl_PointSize = max(uMinPixel,px*size*length(modelMatrix[0].xyz)/-mv.z*mix(1.,uStar.z,star));
         }`,
       fragmentShader:`varying vec3 v;
+        varying float vAlpha;
         void main(){
           vec2 p = gl_PointCoord * 2. - 1.;
           float r = length(p);
           if(r>1.)discard;
-          ${bright ? `float w = max(0.,1.-r*1.4);
+          ${layer.additive ? `float w = max(0.,1.-r*1.4);
           float ray=pow(max(0.,1.-abs(p.x*p.y)*22.),5.) * pow(1.-r,2.);
-          gl_FragColor=vec4(sqrt(v)+0.12,(0.37*ray+0.44*w*w+1.-smoothstep(0.08,0.24,r)));` :
-          `gl_FragColor=vec4(v*(1.-0.4*r),1.);
+          gl_FragColor=vec4(sqrt(max(v,0.))+0.12,(0.37*ray+0.44*w*w+1.-smoothstep(0.08,0.24,r))*vAlpha);` :
+          `gl_FragColor=vec4(max(v,0.)*(1.-0.4*r),vAlpha);
           #include <colorspace_fragment>`}
         }`
     });
     parent.add(new T.Points(geo,mat));
   }
   const sparkle=[];
+  const sparkleColors = P.palette.sparkle, sparkleSize = P.sizes.sparkle;
   for(let i=0;i<1800;i++){
     const k=pow(rand(),0.72), a=rand()*tau;
     const p=at(radius(k)*(0.88+0.32*rand()),a,3.29-6.55*k);
-    dot(sparkle,p,new T.Color(pick([0x47ffab,0x59ddc6,0x93ffc2,0xfbe283])),0.038+rand()**2*0.15);
+    dot(sparkle,p,new T.Color(pick(sparkleColors)),sparkleSize.min+rand()**sparkleSize.pow*sparkleSize.span);
   }
-  points(trunk,sparkle,true);
+  points(trunk,sparkle,'sparkle');
   // 有色光晕叠在枝梢和小灯周围。
   for(let i=0;i<63;i++){
     const k=0.035+0.965*i/63;
     const p=at(radius(k)+0.015,i*2.4,3.3-k*6.47);
     if(i%3===0) {
-      glow(trunk,p,1.7,0x32ef9e,0.21);
+      glow(trunk,p,GL.aura.size,GL.aura.color,GL.aura.opacity);
     }else {
-      glow(trunk,p,0.58+0.45*rand(),0xffac3b,0.58,flare);
-      mesh(trunk,ball,new T.MeshBasicMaterial({color:0xfff6bd}),p,0.041);
+      glow(trunk,p,GL.flare.sizeMin+GL.flare.sizeSpan*rand(),GL.flare.color,GL.flare.opacity,flare);
+      mesh(trunk,ball,new T.MeshBasicMaterial({color:GL.bulb.color}),p,0.041);
     }
   }
-  points(trunk,dots,false);
-  points(trunk,candles,true);
+  points(trunk,dots,'foliage');
+  points(trunk,candles,'candle');
 
   function starShape() {
     const geo = new T.BufferGeometry(), vs=[],cs=[];
+    const center = new T.Color(D.star.center);
     function edge(i) {
       const r = i%2 ? 0.455 : 1;
       return V(r*sin(i*PI/5), r*cos(i*PI/5),0);
@@ -184,8 +217,8 @@ function winterTree(canvas) {
     for(let i=0;i<10;i++) {
       const a = edge(i), b = edge(i+1);
       vs.push(0,0,0.34,...a.toArray(),...b.toArray());
-      const c = new T.Color([0xfff0b1,0xffd775,0xffb233,0xffef9a,0xe08019,0xffe79e,0xffc04d,0xfff9d0,0xffd76b,0xffaf30][i]);
-      cs.push(1,0.93,0.62,...c.toArray(),...c.toArray());
+      const c = new T.Color(D.star.palette[i]);
+      cs.push(...center.toArray(),...c.toArray(),...c.toArray());
     }
     geo.setAttribute('position',attr(vs,3));
     geo.setAttribute('color',attr(cs,3));
@@ -195,15 +228,17 @@ function winterTree(canvas) {
   const starMat = new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
   const topper = new T.Group();
   scene.add(topper);
-  mesh(topper,star,new T.MeshBasicMaterial({color:0xfff3c6,side:T.DoubleSide}),V(0,0,-0.016),0.51);
+  mesh(topper,star,new T.MeshBasicMaterial({color:D.star.backing,side:T.DoubleSide}),V(0,0,-0.016),0.51);
   mesh(topper,star,starMat,V(0,0,0),0.465);
-  glow(topper,V(0,0,-0.1),3.3,0xffb039,0.84);
-  const glint = glow(topper,V(0,0,0.3),0.92,0xffdc7e,0.67,flare);
-  glow(topper,V(-0.445,0.15,0.08),0.64,0xffe6ae,0.96,flare);
+  glow(topper,V(0,0,-0.1),GL.topper.size,GL.topper.color,GL.topper.opacity);
+  const glint = glow(topper,V(0,0,0.3),GL.glint.size,GL.glint.color,GL.glint.opacity,flare);
+  glow(topper,V(-0.445,0.15,0.08),GL.side.size,GL.side.color,GL.side.opacity,flare);
 
   // 环带每个截面在两条不同的空间曲线间插值，背面的亮度由深度决定。
   const bands = [];
   function ribbon(redBand, thin) {
+    const ribbonColors = D.ribbon[redBand ? 'red' : 'gold'];
+    const satin = rawVec(ribbonColors.satin), edgeColor = rawVec(ribbonColors.edge), glintColor = rawVec(ribbonColors.glint);
     const geo = new T.BufferGeometry();
     const n = 432, index=[], uv=[];
     const array = new Float32Array((n+1)*6);
@@ -241,9 +276,9 @@ function winterTree(canvas) {
         float shine=pow(0.5+0.5*cos(l+1.6*sin(l*0.7)+s*0.25),4.);
         float edge=min(s,1.-s);
         float back=smoothstep(-2.8,1.,view.z+17.);
-        vec3 satin=${redBand ? 'vec3(0.68,0.018,0.13)' : 'vec3(0.94,0.64,0.28)'};
-        satin=mix(satin,vec3(1.,0.87,0.53),0.64*(1.-smoothstep(0.,0.14,edge)));
-        vec3 col=satin*(0.54+0.34*light+0.21*sin(3.14*s))+vec3(1.,0.88,0.62)*shine*0.29;
+        vec3 satin=${satin};
+        satin=mix(satin,${edgeColor},0.64*(1.-smoothstep(0.,0.14,edge)));
+        vec3 col=satin*(0.54+0.34*light+0.21*sin(3.14*s))+${glintColor}*shine*0.29;
         gl_FragColor=vec4(col*(0.54+back*0.46),1.);
       }`
     });
@@ -267,7 +302,9 @@ function winterTree(canvas) {
   }
   ribbon(true,false);ribbon(false,false);ribbon(false,true);
   const decorations = [];
-  const colors = [0xd80a29,0xb6001b,0xf6aa36,0xffca58,0xffe8b8,0xe29929,0xfdedcc,0x008a76];
+  const colors = D.baubles.palette;
+  const baubleRim = linearVec(D.baubles.rim), baubleGlintA = linearVec(D.baubles.glintA),
+    baubleGlintB = linearVec(D.baubles.glintB), baubleBounce = linearVec(D.baubles.bounce);
   const baubles = colors.map(color=>new T.ShaderMaterial({
     uniforms:{tint:{value:new T.Color(color)}},
     vertexShader:`varying vec3 n;
@@ -283,16 +320,18 @@ function winterTree(canvas) {
         float day=0.5+0.5*R.y;
         float light=0.42+0.62*day+0.4*max(0.,dot(N,vec3(-.6,.8,.2)));
         vec3 c=tint*light*light;
-        c+=pow(1.-abs(N.z),3.)*vec3(.45,.51,.49);
-        c+=pow(max(0.,dot(N,normalize(vec3(-.42,.54,.72)))),66.)*1.9;
-        c+=pow(max(0.,dot(N,normalize(vec3(.48,.66,.54)))),115.)*1.3;
-        c+=pow(max(0.,dot(N,normalize(vec3(.54,-.55,.62)))),15.)*.24;
-        c+=vec3(.97,.72,.36)*pow(1.-abs(R.y+.46)*.6,13.)*.17;
+        c+=pow(1.-abs(N.z),3.)*${baubleRim}*.6;
+        c+=pow(max(0.,dot(N,normalize(vec3(-.42,.54,.72)))),66.)*${baubleGlintA}*1.9;
+        c+=pow(max(0.,dot(N,normalize(vec3(.48,.66,.54)))),115.)*${baubleGlintB}*1.3;
+        c+=pow(max(0.,dot(N,normalize(vec3(.54,-.55,.62)))),15.)*${baubleBounce}*.24;
+        c+=${baubleBounce}*pow(1.-abs(R.y+.46)*.6,13.)*.17;
         gl_FragColor=vec4(c,1.);
         #include <colorspace_fragment>
       }`
   }));
   const knob = new T.CylinderGeometry(0.2,0.26,0.27,12);
+  const wrapMaterials = D.gift.wraps.map(color=>solid(color,D.finish.gift));
+  const silkMaterials = D.gift.silks.map(color=>solid(color,D.finish.gift));
   function ornament(group) {
     mesh(group,ball,pick(baubles));
     mesh(group,knob,gold,V(0,1,0));
@@ -309,8 +348,8 @@ function winterTree(canvas) {
     mesh(group,ball,mat,V(0,0,0.05),0.245);
   }
   function gift(group,idx){
-    const wrap=[red,solid(0x0b9179),cream,solid(0xd22033),solid(0x2e846e)][idx%5];
-    const silk = [gold,cream,red,cream,gold][idx%5];
+    const wrap=wrapMaterials[idx%wrapMaterials.length];
+    const silk=silkMaterials[idx%silkMaterials.length];
     mesh(group,box,wrap,V(0,-0.05,0),V(1,0.9,1));
     mesh(group,box,wrap,V(0,0.36,0),V(1.055,0.21,1.055));
     mesh(group,box,silk,V(0,0,0),V(0.158,1.01,1.07));
@@ -329,7 +368,7 @@ function winterTree(canvas) {
         void main(){st=uv;n=normalMatrix*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
       fragmentShader:`varying vec2 st;varying vec3 n;
         void main(){
-          vec3 color=fract(st.x*10.+st.y)<.37?vec3(.94,.08,.16):vec3(1.,.97,.84);
+          vec3 color=fract(st.x*10.+st.y)<.37?${rawVec(D.candy.red)}:${rawVec(D.candy.cream)};
           gl_FragColor=vec4(color*(.74+normalize(n).z*.3),1.);
         }`
     }));
@@ -337,7 +376,7 @@ function winterTree(canvas) {
   const flakeImg = document.createElement('canvas');
   flakeImg.width=flakeImg.height=128;
   const fl=flakeImg.getContext('2d');
-  fl.translate(64,64);fl.strokeStyle='#fffde7';fl.lineWidth=5;fl.lineCap='round';
+  fl.translate(64,64);fl.strokeStyle=D.snow.color;fl.lineWidth=5;fl.lineCap='round';
   for(let j=0;j<6;j++){
     fl.rotate(PI/3);
     fl.moveTo(0,0);fl.lineTo(0,60);
@@ -384,25 +423,26 @@ function winterTree(canvas) {
     gift(group,i);boxes.add(group);
     const end=V([-4,4.7,-5.2,3.7,-3.1,6,-2][i],-2.35+rand()*1.32,rand()*5.2-1.7);
     decorations.push({group,home:V(x,-3.51+size/2,z),end,size,phase:i,twist:(rand()-0.5)*1.3,box:true});
-    glow(boxes,V(x,-3.48,z-0.1),size*2.18,0xffc358,0.35);
-    glow(group,V(0,0.47,0.49),0.89,0xffd27b,0.62,flare);
+    glow(boxes,V(x,-3.48,z-0.1),size*GL.gift.sizeFactor,GL.gift.color,GL.gift.opacity);
+    glow(group,V(0,0.47,0.49),GL.bow.size,GL.bow.color,GL.bow.opacity,flare);
   });
 
   const trails = new T.Group();
   scene.add(trails);
   const tiny = [];
+  const trailSize = P.sizes.trail;
   for(let j=0;j<4;j++){
     const pts=[];
     for(let i=0;i<=230;i++){
       const f=i/230, a=tau*f+0.8*j;
       const v = at(5.5+j*0.44,a,1.22*cos(a+0.81*j)+1.7*sin(a*2+j)+0.52*(j-2));
       pts.push(v);
-      if(i%2===0)dot(tiny,v.clone().add(V(rand()*.21,rand()*.18,rand()*.12)),new T.Color(pick(golds)),rand()*.16);
+      if(i%2===0)dot(tiny,v.clone().add(V(rand()*.21,rand()*.18,rand()*.12)),new T.Color(pick(golds)),trailSize.min+rand()**trailSize.pow*trailSize.span);
     }
     trails.add(new T.Line(new T.BufferGeometry().setFromPoints(pts),
-      new T.LineBasicMaterial({color:0xffeabb,transparent:true,opacity:0.18,depthWrite:false})));
+      new T.LineBasicMaterial({color:GL.trail.color,transparent:true,opacity:Math.min(1,GL.trail.opacity*GL.strength),depthWrite:false})));
   }
-  points(trails,tiny,true);
+  points(trails,tiny,'sparkle');
   let wide,previous,aspect;
   function resize(w,h,u,cy,dpr){
     wide=Math.min(1.27,w/(u*16.7));aspect=w/h;
@@ -423,8 +463,8 @@ function winterTree(canvas) {
 
     topper.position.set(0,3.71*scale,0);
     topper.scale.setScalar(scale);
-    topper.rotation.y=0.24*sin(time*0.74);
-    glint.material.opacity=0.74+0.21*sin(time*2.3);
+    topper.rotation.y=0.24*sin(time*0.74*animation.speed*animation.twinkle);
+    glint.material.opacity=Math.min(1,GL.strength*(GL.glint.pulseBase+GL.glint.pulseAmp*sin(time*GL.glint.pulseSpeed*animation.speed*animation.glow)));
     if(previous!==e || e>0) {
       for (const update of bands) update(e,wide,angle);
       previous=e;

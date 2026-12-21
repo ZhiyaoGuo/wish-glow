@@ -1,6 +1,8 @@
 # 万愿生辉 · WishGlow
 
-公司中国新年年会大屏互动作品。**当前为「冬日心愿」独立迁移版，待验收。** 打开后仍会看到原来的圣诞树、夜空、雪花和 9 张示例照片。新年主题尚未开始。
+公司中国新年年会大屏互动作品。**当前为 v0.2「东方鎏金」第一轮视觉改造，已验收。** 打开后会看到原有的圣诞树形、照片和交互，配色改为深酒红夜幕、金色粒子与红色挂饰；树形生成算法、几何结构和交互逻辑未改。
+
+本版把背景、粒子、装饰、环境光、辉光强度和动画速度集中到 [theme.js](theme.js)。修改前后的对照与实测结果见 [v0.2 变更记录](docs/CHANGELOG.md) 和 [对照图](docs/screenshots/v0.2/compare-tree.png)。
 
 ## 本机启动
 
@@ -35,4 +37,4 @@ python -m http.server 51895 --bind 127.0.0.1
 
 ## 项目资料
 
-[迁移记录、截图对照与现场检查](docs/CHANGELOG.md) · [模块职责与复用分析](docs/DESIGN.md) · [产品范围](docs/PRD.md) · [分阶段计划](docs/ROADMAP.md) · [开发约定](AGENTS.md)
+[迁移与 v0.2 视觉改造记录、截图对照与现场检查](docs/CHANGELOG.md) · [模块职责与复用分析](docs/DESIGN.md) · [产品范围](docs/PRD.md) · [分阶段计划](docs/ROADMAP.md) · [开发约定](AGENTS.md)
