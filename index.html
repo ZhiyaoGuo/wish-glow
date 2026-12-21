@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data:">
+  <meta name="theme-color" content="#041c21">
+  <link rel="icon" href="data:,">
+  <title>冬日心愿</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="gift.css">
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18L18 6"/></symbol>
+    <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 2.8c-1 .4-1 1-1 2M12 17h.01"/></symbol>
+    <symbol id="pic" viewBox="0 0 24 24"><rect x="5" y="3" width="16" height="15" rx="2"/><path d="M2 7v12q0 2 2 2h13M5 15l4-4 3 3 4-5 5 6"/><circle cx="10" cy="7.5" r="1"/></symbol>
+    <symbol id="cam" viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="M16 10l6-4v12l-6-4"/></symbol>
+    <symbol id="letter" viewBox="0 0 24 24"><path d="M2 8l10-6 10 6v11q0 2-2 2H4q-2 0-2-2zM2 8l10 7 10-7M2 20l7-7M22 20l-7-7"/></symbol>
+    <symbol id="parcel" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="5" rx="1"/><path d="M4 12v9h16v-9M12 7v14M12 7C1 8 5-4 12 7c7-11 11 1 0 0Z"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/></symbol>
+    <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12Q12-3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="link" viewBox="0 0 24 24"><path d="m10 8 4-4a4.3 4.3 0 1 1 6 6l-4 4m-2 2-4 4a4.3 4.3 0 1 1-6-6l4-4m0 6 8-8"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="14" rx="2"/><path d="M16 5V4q0-2-2-2H5Q3 2 3 4v10q0 2 2 2h.5"/></symbol>
+    <symbol id="full" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+    <symbol id="small" viewBox="0 0 24 24"><path d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5"/></symbol>
+    <symbol id="reset" viewBox="0 0 24 24"><path d="M4 9a8.5 8.5 0 1 1 1 8M4 4v6h6"/></symbol>
+    <symbol id="orbit" viewBox="0 0 24 24"><ellipse cx="12" cy="12.5" rx="11" ry="5" transform="rotate(-32 12 12.5)"/><path fill="currentColor" stroke="none" d="M10 4q0 7-6 8 6 0 6 8 1-7 7-8-6-1-7-8M18 0l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/></symbol>
+    <symbol id="tree" viewBox="0 0 24 24"><path d="M12 2L6 10h3l-5 7h16l-5-7h3zM12 17v5"/></symbol>
+    <symbol id="palm" viewBox="0 0 32 32"><path d="M10 18V6a2 2 0 0 1 4 0v8-10a2 2 0 0 1 4 0v10-8a2 2 0 0 1 4 0v9-5a2 2 0 0 1 4 0v10a9 9 0 0 1-16 6l-6-9c-1.4-2.5 1.5-4.1 3-2z"/></symbol>
+    <symbol id="fist" viewBox="0 0 32 32"><path d="M6 15V9a2.5 2.5 0 0 1 5 0v4-6a2.5 2.5 0 0 1 5 0v6-5a2.5 2.5 0 0 1 5 0v6-4a2.5 2.5 0 0 1 5 0v9c0 13-21 13-21 0v-2a3 3 0 0 1 3-3h7a2 2 0 0 1 0 4h-4q3 .5 3 4M16 13q2 4 5 1 2 3 5 1"/></symbol>
+    <symbol id="point" viewBox="0 0 32 32"><path d="M11 18V5a2.3 2.3 0 0 1 4.6 0v10a2 2 0 0 1 4 0v2a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v3c0 10-14 11-18 4l-5-8c-1-2 2-4 4-1z"/></symbol>
+    <symbol id="pinch" viewBox="0 0 32 32"><path d="M16 28C8 24 17 15 10 14c-4-1-4-5 0-5 3 0 7 2 9 6l3-8a2 2 0 0 1 4 1l-2 8 2-4a2 2 0 0 1 4 2l-3 8q-3 9-11 6zM13 21l-5-3c-3-2-6 2-3 4l9 6M18 13l-3-8c-1-3 3-4 4-1l2 6"/></symbol>
+  </svg>
+
+  <main id="stage" aria-label="冬日心愿互动场景">
+    <canvas id="sky"></canvas>
+    <canvas id="world" aria-label="圣诞树，左右拖动旋转，点击照片放大"></canvas>
+    <div id="prints"></div>
+    <canvas id="snow"></canvas>
+    <div id="pointer" hidden></div>
+    <div id="wish" hidden>
+      <i>Wishing you a beautiful winter</i>
+      <strong>愿岁岁有光，<br>所念皆在身旁。</strong>
+      <span>愿这一场雪，捎去我所有的祝福。</span>
+    </div>
+  </main>
+  <header>
+    <div class="row brand">
+      <h1>冬日心愿</h1>
+    </div>
+    <i class="motto">A little magic in the snow</i>
+    <div class="row info">
+      <span class="row"><svg><use href="#pic"/></svg><span id="count"></span></span>
+      <button id="guide"><svg><use href="#help"/></svg>玩法说明</button>
+    </div>
+  </header>
+
+  <div id="toolbar">
+    <section id="camera">
+      <div id="monitor" hidden>
+        <video muted autoplay playsinline></video>
+        <span id="status" role="status"></span>
+      </div>
+      <button class="pill" id="toggleCam"><svg><use href="#cam"/></svg><span>开启摄像头</span></button>
+    </section>
+    <div id="middle" class="row">
+      <button id="mode" class="pill gold"><svg><use href="#orbit"/></svg><span>展开照片</span></button>
+      <button id="greet" class="pill" aria-haspopup="dialog"><svg><use href="#letter"/></svg><span>祝福卡</span></button>
+      <button id="dismissWish" class="pill" hidden><svg><use href="#close"/></svg>收起祝福</button>
+      <div id="viewer" hidden class="row pill">
+        <button id="prev" aria-label="上一张"><svg><use href="#arrow"/></svg></button>
+        <span id="page" aria-live="polite"></span>
+        <button id="next" aria-label="下一张"><svg><use href="#arrow"/></svg></button>
+        <button id="exit" aria-label="关闭照片"><svg><use href="#close"/></svg></button>
+      </div>
+    </div>
+    <section class="row" id="tools">
+      <button class="pill" id="restore" hidden><svg><use href="#reset"/></svg>恢复示例照片</button>
+      <button class="pill" id="upload"><svg><use href="#pic"/></svg>换照片</button>
+      <input hidden type="file" id="files" multiple accept="image/jpeg,image/png,image/webp">
+      <button class="circle" id="expand" aria-label="全屏" title="全屏"><svg><use href="#full"/></svg></button>
+    </section>
+  </div>
+
+  <footer>
+    <div class="tips">
+      <span><svg><use href="#palm"/></svg>张开手掌 <b>展开照片</b></span>
+      <span><svg><use href="#fist"/></svg>握拳 <b>聚成树</b></span>
+      <span><svg><use href="#point"/></svg>移动食指 <b>选中照片</b></span>
+      <span><svg><use href="#pinch"/></svg>轻捏指尖 <b>放大照片</b></span>
+    </div>
+  </footer>
+  <div role="status" id="notice" hidden></div>
+  <dialog id="helpDialog" aria-labelledby="helpTitle">
+    <form method="dialog"><button class="circle" aria-label="关闭说明"><svg><use href="#close"/></svg></button></form>
+    <h2 id="helpTitle">玩法说明</h2>
+    <p>左右拖动旋转，点照片放大。用方向键选照片，回车放大，Esc 返回。点树顶星星看冬日祝福，点「祝福卡」制作加密贺卡。</p>
+    <div id="instructions"></div>
+    <p>开启摄像头后，让一只手完整入镜。食指对准照片，等边框亮起后，用拇指和食指轻捏。松开后可以再捏一次。</p>
+    <p>可以一次选择 1–20 张 JPG、PNG 或 WebP，每张最大 32 MB。新相册将替换旧相册，恢复示例会清除本地自选照片。</p>
+    <small>照片和摄像头画面仅在此设备处理。摄像头需通过 localhost 或 HTTPS 使用。</small>
+  </dialog>
+  <dialog id="giftCard" aria-labelledby="giftTitle" spellcheck="false">
+    <button id="giftClose" class="circle" aria-label="关闭祝福卡"><svg><use href="#close"/></svg></button>
+    <div class="gift-crest" aria-hidden="true">
+      <svg viewBox="0 0 180 56">
+        <g id="sprig">
+          <path d="M69 44Q42 45 15 26m44 17Q45 33 43 24m5 16Q32 42 22 38"/>
+          <path d="m48 34-9-3m12 6-1-8m-9 11-8 5m0-6-7 4m13-4-7-12m-1 8-10-1m5-3-4-9"/>
+          <g fill="currentColor" stroke="none"><circle cx="40" cy="21" r="2.5"/><circle cx="34" cy="23" r="1.8"/><circle cx="46" cy="46" r="2"/><path d="M55 6q0 8 6 8-6 0-6 8 0-8-6-8 6 0 6-8M9 32l1.5 4L14 37.5 10.5 39 9 43l-1.5-4L4 37.5 7.5 36Z"/></g>
+        </g>
+        <use href="#sprig" transform="translate(180 0) scale(-1 1)"/>
+        <path fill="#19473c" d="M68 24 90 8l22 16v24H68Z"/>
+        <path fill="#fff1c9" d="M73 27V16h34v11L90 38Z"/>
+        <path stroke="#ad7e3a" d="M81 22h18m-15 5h12"/>
+        <path d="m68 24 22 14 22-14M68 48l17-13m27 13L95 35"/>
+        <circle cx="90" cy="37" r="5.6" fill="#9c382e"/>
+        <path d="M90 34v6m-3-3h6"/>
+      </svg>
+    </div>
+    <h2 id="giftTitle" tabindex="-1">制作祝福卡</h2>
+
+    <form id="giftEditor" autocomplete="off" novalidate>
+      <div class="gift-pair">
+        <label>收件人<input id="giftTo" placeholder="写给谁" required></label>
+        <label>署名<input id="giftFrom" placeholder="你的名字" required></label>
+      </div>
+      <label><span>祝福正文 <small id="wishLength" aria-hidden="true"></small></span>
+        <textarea id="giftMessage" rows="3" placeholder="愿这一场雪，捎去我所有的祝福…" required></textarea>
+      </label>
+      <div class="gift-pair gift-security">
+        <div>
+          <label for="giftPassword">专属口令</label>
+          <div class="gift-secret">
+            <input id="giftPassword" type="password" autocomplete="off" placeholder="至少 6 个字符" required>
+            <button type="button" aria-label="显示口令"><svg><use href="#eye"/><path d="M3 3l18 18"/></svg></button>
+          </div>
+        </div>
+        <label><span>口令提示 <small>选填</small></span><input id="giftHint" placeholder="只有你们懂的线索"></label>
+      </div>
+      <p class="gift-note"><svg><use href="#lock"/></svg>仅收件人和提示公开可见，口令请单独发送。</p>
+      <details id="giftExtra">
+        <summary><svg><use href="#parcel"/></svg>隐藏礼物 <small>选填</small><svg><use href="#arrow"/></svg></summary>
+        <label>礼物名称<input id="giftName" placeholder="例如，一张热可可兑换券"></label>
+        <label>礼物内容<textarea id="giftContent" rows="2" placeholder="写下这份惊喜的内容…"></textarea></label>
+      </details>
+      <div class="gift-actions">
+        <button type="button" class="pill" id="giftPreview"><svg><use href="#eye"/></svg>预览</button>
+        <button class="pill gold" id="giftGenerate"><svg><use href="#link"/></svg><span>生成分享链接</span></button>
+      </div>
+    </form>
+
+    <section id="giftShare" hidden>
+      <label>分享链接<textarea id="giftUrl" rows="3" readonly autocomplete="off"></textarea></label>
+      <p id="giftScope"></p>
+      <p id="copyStatus" role="status"></p>
+      <div class="gift-actions">
+        <button class="pill" id="giftTest"><svg><use href="#lock"/></svg>验证口令</button>
+        <button class="pill gold" id="giftCopy"><svg><use href="#copy"/></svg>复制链接</button>
+      </div>
+      <button class="gift-back" id="giftEdit">解密后编辑</button>
+    </section>
+
+    <form id="giftUnlock" autocomplete="off" novalidate hidden>
+      <p class="gift-dedication">送给 <bdi id="giftRecipient"></bdi></p>
+      <label for="giftKey">专属口令</label>
+      <div class="gift-secret">
+        <input id="giftKey" type="password" autocomplete="off" placeholder="输入对方告诉你的口令" required>
+        <button type="button" aria-label="显示口令"><svg><use href="#eye"/><path d="M3 3l18 18"/></svg></button>
+      </div>
+      <p id="giftClue"></p>
+      <button id="giftDecrypt" class="pill gold"><svg><use href="#lock"/></svg><span>解密祝福卡</span></button>
+      <button type="button" class="gift-back" id="giftCancelTest">返回分享链接</button>
+    </form>
+
+    <section id="giftRead" hidden>
+      <article>
+        <strong id="readTo"></strong>
+        <p id="readMessage"></p>
+        <p id="readFrom"></p>
+        <div id="readExtra"><strong><svg><use href="#parcel"/></svg><span id="readName"></span></strong><p id="readContent"></p></div>
+      </article>
+      <button class="pill" id="giftBack"></button>
+    </section>
+    <p id="giftError" role="alert"></p>
+  </dialog>
+  <script src="vendor/three/three.min.js"></script>
+  <script src="album.js"></script>
+  <script src="hand.js"></script>
+  <script src="night.js"></script>
+  <script src="tree.js"></script>
+  <script src="gift-codec.js"></script>
+  <script src="gift.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

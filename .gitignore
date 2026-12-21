@@ -1,0 +1,30 @@
+# 编辑器和系统缓存
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.tmp
+__pycache__/
+node_modules/
+
+# 本地配置、凭据和浏览器状态
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+.aws/
+.cache/
+.browser/
+browser-data/
+user-data/
+test-results/
+playwright-report/
+
+# 相册仅收录随作品提供的九张原创示例图
+personal/
+private/
+photos/*
+!photos/[1-9].jpg
