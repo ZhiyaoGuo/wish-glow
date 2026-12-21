@@ -1,4 +1,4 @@
-// v0.2 东方鎏金：集中管理背景、粒子、装饰、环境光、辉光与动画速度。
+// 金枝生长沿用东方鎏金配色。造型、材质与动画调节入口。
 (function () {
   'use strict';
 
@@ -35,11 +35,26 @@
   };
 
   const theme = {
-    version: '0.2',
-    name: '东方鎏金',
+    version: '0.3',
+    name: '金枝生长',
     background,
     gold,
     red,
+
+    tree: {
+      seed: 747, roots: 10, density: 1, spread: 1, depth: 1, thickness: 1,
+      mountCount: 32, sway: 0.045, spinSpeed: 0.54,
+      fitWidth: 19.4, fitHeight: 0.975, orbitScale: 0.54,
+      particles: { root: 26500, trunk: 37000, limb: 26000, twig: 16800,
+        tip: 7400, crown: 54000, glints: 2300, haze: 500, woodGlow: 330 },
+      narrowRatio: 0.62,
+      clusterSize: 1.12, leafSize: 0.79, leafCount: 19,
+      bark: { shadow: '#290B06', copper: '#A03C0D', sun: '#FFAA29', glint: gold.highlight },
+      dust: ['#A6490C', '#ED760E', '#FFAE27', gold.champagne, gold.pale, gold.highlight],
+      leaf: ['#A9490D', '#DC6C10', '#FF9B1D', '#FFC44F', gold.pale],
+      haze: '#FF7314', hazeStrength: 0.24,
+      legacyDecorations: false
+    },
 
     particles: {
       palette: {

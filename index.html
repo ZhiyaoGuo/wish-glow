@@ -37,7 +37,7 @@
 
   <main id="stage" aria-label="冬日心愿互动场景">
     <canvas id="sky"></canvas>
-    <canvas id="world" aria-label="圣诞树，左右拖动旋转，点击照片放大"></canvas>
+    <canvas id="world" aria-label="金色祈愿树，左右拖动旋转，点主干看祝福，展开照片后点击放大"></canvas>
     <div id="prints"></div>
     <canvas id="snow"></canvas>
     <div id="pointer" hidden></div>
@@ -97,7 +97,7 @@
   <dialog id="helpDialog" aria-labelledby="helpTitle">
     <form method="dialog"><button class="circle" aria-label="关闭说明"><svg><use href="#close"/></svg></button></form>
     <h2 id="helpTitle">玩法说明</h2>
-    <p>左右拖动旋转，点照片放大。用方向键选照片，回车放大，Esc 返回。点树顶星星看冬日祝福，点「祝福卡」制作加密贺卡。</p>
+    <p>左右拖动旋转，展开照片后点照片放大。用方向键选照片，回车放大，Esc 返回。点祈愿树主干看冬日祝福，点「祝福卡」制作加密贺卡。</p>
     <div id="instructions"></div>
     <p>开启摄像头后，让一只手完整入镜。食指对准照片，等边框亮起后，用拇指和食指轻捏。松开后可以再捏一次。</p>
     <p>可以一次选择 1–20 张 JPG、PNG 或 WebP，每张最大 32 MB。新相册将替换旧相册，恢复示例会清除本地自选照片。</p>
@@ -191,6 +191,8 @@
   <script src="album.js"></script>
   <script src="hand.js"></script>
   <script src="night.js"></script>
+  <script src="tree-shape.js"></script>
+  <script src="tree-geometry.js"></script>
   <script src="tree.js"></script>
   <script src="gift-codec.js"></script>
   <script src="gift.js"></script>

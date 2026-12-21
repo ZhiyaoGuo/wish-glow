@@ -36,6 +36,8 @@ h1{font:600 24px var(--serif);letter-spacing:.21em;margin:0;color:var(--wg-gold-
 #middle .pill{height:48px;padding:0 25px;font-size:15px;letter-spacing:.1em}
 #middle .gold{background:linear-gradient(115deg,var(--wg-ui-gold-button-from),var(--wg-ui-gold-button-to));color:var(--wg-ui-ink);font-weight:600;border-color:var(--wg-ui-gold-button-border);box-shadow:0 3px 24px var(--wg-ui-gold-button-shadow);padding:0 29px}
 #middle .gold svg{color:var(--wg-ui-ink);width:22px;height:22px}
+/* 两种状态共用四个全角字的宽度，切换时不移动按钮和背后的模糊层。 */
+#mode span{min-width:4.4em;text-align:center}
 #middle .gold:hover{box-shadow:0 0 32px var(--wg-ui-gold-button-hover)}
 #middle #viewer{padding:0 6px;gap:4px;font:16px Georgia,serif;letter-spacing:.12em}
 #viewer button{width:42px;height:42px}

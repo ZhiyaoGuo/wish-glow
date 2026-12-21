@@ -37,8 +37,8 @@
     span=bottom-top;
     u=min(span/8.77,w/7.16);
     const dpr=min(devicePixelRatio, w<720?2:1.6);
-    tree.resize(w,h,u,cy,dpr);
-    night.paint(w,h,u,cy,dpr);
+    const treeUnit=tree.resize(w,h,u,cy,dpr);
+    night.paint(w,h,treeUnit,cy,dpr);
   }
   resize();
   window.addEventListener('resize',resize);
@@ -170,6 +170,7 @@
       if(!el.isConnected)return;
       if(!isFile) {
         material.map=printTexture(img,title);
+        tree.preparePhoto(material.map);
         material.needsUpdate=true;
         photo.ratio=material.map.image.width/material.map.image.height;
       } else {
@@ -220,8 +221,7 @@
     $('#expand').setAttribute('aria-label',$('#expand').title);
   });
 
-  const homes=[[0.59,-1.01],[0.36,0.93],[0.75,0.78],[0.88,-0.31],[0.22,-2.4],
-    [0.52,2.27],[0.73,-2.24],[0.91,1.83],[0.42,3.14]];
+  const home=new THREE.Vector3();
   const slots=[[-1.08,-0.055],[0.49,0.196],[0.48,-0.245],[1.36,-0.124],
     [-2.45,0.365],[2.15,0.25],[-1.89,0.188],[-2.28,-0.262],[-0.17,-0.135]];
   const vertical=[[-1.2,0.03],[0.97,0.208],[0.53,-0.355],[1.36,-0.112],
@@ -229,9 +229,16 @@
   function place(p,i,dt,e) {
     const {el,plane}=p;
     const small=photos.length<=9;
-    const [level,az]=small?homes[i]:[0.22+0.7*(i*0.618%1),i*2.4-1];
-    const r=0.49+level*2.48;
-    const a=az+yaw;
+    if(e===0 && selected<0 && p.zoom===0) {
+      // 收回后隐藏相框和命中层，拖动能从任意枝条开始。
+      plane.visible=false;
+      p.hidden=el.hidden=true;
+      p.lit=0;
+      return;
+    }
+    const mount=tree.mounts[i%tree.mounts.length];
+    if(mount)mount.anchor.getWorldPosition(home);
+    else home.set(0,0,0);
     const [phase,altitude]=small?(mobile?vertical:slots)[i]:
       [i*2.4-1,0.37-0.73*((i*0.618)%1)];
     const b=phase+yaw;
@@ -241,9 +248,9 @@
     const xEnd=sin(b)*wide/u;
     const yEnd=(altitude*span+sin(b*2+time*0.42)*u*0.091)/u*(1-zEnd/perspective);
     const arc=sin(e*PI);
-    let x=mix(r*sin(a),xEnd,e)+arc*sin(i)*0.48;
-    let y=mix(3.27-level*6.55,yEnd,e)+arc*0.54;
-    let z=mix(r*cos(a),zEnd,e)+arc*cos(i)*0.62;
+    let x=mix(home.x,xEnd,e)+arc*sin(i)*0.48;
+    let y=mix(home.y,yEnd,e)+arc*0.54;
+    let z=mix(home.z,zEnd,e)+arc*cos(i)*0.62;
     p.zoom=min(1,max(0,p.zoom+(selected===i?1:-1)*dt/(reduce.matches?0.01:0.69)));
     p.lit=mix(p.lit,highlight===i && selected<0?1:0,min(1,dt*12));
     const zoom=ease(p.zoom);
@@ -251,7 +258,7 @@
     let width=scale*mix(0.855,(mobile?1.04:1.06)*(small?1:0.81),e);
     if(mobile) width=max(width,mix(33,48,e));
     const ratio=p.ratio;
-    width*=min(1,ratio*1.12)*(1+p.lit*0.15);
+    width*=min(1,ratio*1.12)*(1+p.lit*0.15)*ease(min(1,e*2.5));
     const maxWidth=min(w*0.86,span*0.73*ratio,span*0.834,790);
     const focusW=maxWidth*(0.985+zoom*0.015);
     const pw=mix(width,focusW,zoom);
@@ -265,11 +272,10 @@
     const units=(1-z/perspective)/u;
     plane.position.set((sx-w/2)*units,(cy-sy)*units,z);
     plane.scale.set(pw*units,ph*units,1);
-    plane.rotation.set(0.04*(1-zoom),-0.18*sin(a)*(1-zoom),-angle);
+    plane.rotation.set(0.04*(1-zoom),-0.18*sin(b)*(1-zoom),-angle);
     plane.material.color.setScalar(mix(0.99,0.55,e*(1-near)/2)*(1-zoom)+zoom+p.lit*0.24);
     plane.visible=p.ready&&!wish&&!isFile;
-    const behind=z<0 && Math.abs((sx-w/2)/u)<(3.27-y)*0.34*(1-e*0.31);
-    const hidden=wish||!p.ready||behind && zoom===0 && keyFocus!==i;
+    const hidden=wish||!p.ready||pw<8;
     el.hidden=hidden;
     el.style.width=pw+'px';el.style.height=ph+'px';
     if(isFile)el.style.borderWidth=min(pw,ph)*0.046+'px';
@@ -293,8 +299,8 @@
     });
     return found;
   }
-  function overStar(x,y){
-    return Math.hypot(x-w/2, y-cy+3.71*(1-ease(expansion)*0.265)*u)<0.58*u;
+  function overTrunk(x,y){
+    return tree.overTrunk((x-w/2)/u,(cy-y)/u);
   }
   stage.addEventListener('pointerdown',ev=>{
     if(selected>=0 || wish || ev.target.closest('button'))return;
@@ -318,7 +324,7 @@
     dragging=null;
     if(moved||ev.target.closest('button'))return;
     if(selected>=0||wish)close();
-    else if(overStar(ev.clientX,ev.clientY))greeting();
+    else if(overTrunk(ev.clientX,ev.clientY))greeting();
     else {
       const hit=closest(ev.clientX,ev.clientY,ev.pointerType==='touch');
       if(hit>=0) show(hit);
@@ -385,7 +391,7 @@
     if(!reduce.matches) {
       time+=dt;
       if(!dragging && !moving && !modalOpen() && selected<0 && keyFocus<0 && highlight<0) {
-        yaw+=dt*theme.animation.speed*theme.animation.rotation*mix(0.071,0.041,expansion);
+        yaw+=dt*theme.animation.speed*theme.animation.rotation*mix(0.071*theme.tree.spinSpeed,0.041,expansion);
       }
     }
     if(reduce.matches)expansion=target;
@@ -394,7 +400,8 @@
     highlight=keyFocus;
     const pos=handPoint||hover;
     if(pos && selected<0 && keyFocus<0 && !wish)highlight=closest(pos.x,pos.y,!!handPoint);
-    stage.style.cursor=dragging?'grabbing':wish||selected>=0||hover&&overStar(hover.x,hover.y)?'pointer':'grab';
+    tree.pose(time,yaw,e);
+    stage.style.cursor=dragging?'grabbing':wish||selected>=0||hover&&overTrunk(hover.x,hover.y)?'pointer':'grab';
     photos.forEach((p,i)=>place(p,i,dt,e));
     shade.material.opacity=0.27*max(...photos.map(p=>ease(p.zoom)));
     shade.visible=shade.material.opacity>0;
