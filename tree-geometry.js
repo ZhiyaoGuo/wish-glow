@@ -96,23 +96,26 @@ function createTreeGeometry(T, shape, options, narrow) {
 
   // 每束从一根末梢长出。用薄而略有折面的金叶作底，叠上疏密不一的点光。
   const tips=shape.branches.filter(b=>b.kind==='tip');
+  // 两侧叶面共用叶柄、叶脊和叶尖。每片叶仅需 7 个顶点。
+  const leafIndex=[];
+  function vertex(pos,color,k=1) {
+    leaves.push(pos.x,pos.y,pos.z);
+    tints.push(color.r*k,color.g*k,color.b*k);
+    return leaves.length/3-1;
+  }
   function leaf(origin,direction,size,color) {
     const tangent=direction.clone().normalize().multiplyScalar(size);
     const edge=V().set(signed(),signed(),signed()).cross(tangent).normalize().multiplyScalar(size*0.22);
     const mid=origin.clone().addScaledVector(tangent,0.58);
     const tip=origin.clone().add(tangent);
     mid.y+=size*0.09;
-    function corner(pos,k) {
-      leaves.push(pos.x,pos.y,pos.z);
-      tints.push(color.r*k,color.g*k,color.b*k);
-    }
+    const stem=vertex(origin,color,0.32), ridge=vertex(mid,color,1.26), end=vertex(tip,color,1.92);
     for(const sign of [1,-1]) {
       const a=origin.clone().addScaledVector(tangent,0.46).addScaledVector(edge,sign);
       const b=origin.clone().addScaledVector(tangent,0.81).addScaledVector(edge,sign*0.82);
       const k=sign===1?1.11:0.54;
-      corner(origin,0.32);corner(a,k);corner(mid,1.26);
-      corner(mid,1.26);corner(a,k);corner(b,k*1.21);
-      corner(mid,1.26);corner(b,k*1.21);corner(tip,1.92);
+      const lo=vertex(a,color,k), hi=vertex(b,color,k*1.21);
+      leafIndex.push(stem,lo,ridge, ridge,lo,hi, ridge,hi,end);
     }
   }
   const sprays=[];
@@ -127,8 +130,9 @@ function createTreeGeometry(T, shape, options, narrow) {
     }
     sprays.push({center:b.end,scale,angle:Math.atan2(b.direction.z,b.direction.x)});
   }
-  function cluster() {
-    const {center,scale,angle}=sprays[floor(rand()*sprays.length)];
+
+  function cluster(group=sprays) {
+    const {center,scale,angle}=group[floor(rand()*group.length)];
     const a=rand()*tau, r=scale*rand()**0.75*(rand()<0.09?0.57:0.32);
     const x=cos(a)*r, z=sin(a)*r*0.68;
     p.set(x*cos(angle)-z*sin(angle),signed()*r*0.62+0.065*scale+0.32*x,
@@ -140,7 +144,10 @@ function createTreeGeometry(T, shape, options, narrow) {
     if(rand()<0.24)dot('sparkle',cluster(),c,0.038+0.12*rand()**2);
     else dot('foliage',cluster(),c,0.011+0.028*rand()**2);
   }
-  for(let i=0;i<count('glints');i++)dot('candle',cluster(),dust[2+floor(rand()*4)],0.075+0.28*rand()**4);
+  const glint=options.crownGlint;
+  for(let i=0;i<count('glints');i++) {
+    dot('candle',cluster(),dust[2+floor(rand()*3)],glint.min+glint.span*rand()**glint.pow);
+  }
   const haze=new T.Color(options.haze);
   for(let i=0;i<count('haze');i++)dot('haze',cluster(),haze,0.56+rand()*0.94);
   // 主脉的光晕也只落在有金粉的枝干上，根部保留较小的光斑。
@@ -148,6 +155,48 @@ function createTreeGeometry(T, shape, options, narrow) {
     p.fromArray(fire,3*floor(rand()*fire.length/3));
     const size=p.y<-2.8 ? 0.62 : 0.83;
     dot('haze',p,haze,size*(0.45+rand()),1.3);
+  }
+
+  // 原有采样完成后再补叶，保持主干和根部的光晕分布。
+  // 树顶和两翼多发侧芽，低枝之间仍能透光。
+  const sprig=options.sprig, buds=[];
+  const amber=foliage.slice(0,-1).map(c=>c.clone().multiplyScalar(sprig.shade));
+  const {smoothstep}=T.MathUtils;
+  for(const b of tips) {
+    const {x,y,z}=b.end;
+    const distance=Math.hypot(x,z);
+    const upper=smoothstep(y,-0.9,1.6);
+    const crest=smoothstep(y,2,3.2)*max(0,1-distance/3.4);
+    const outer=smoothstep(distance,5.5,7)*(1-upper);
+    const angle=Math.atan2(b.direction.z,b.direction.x);
+    const n=floor(sprig.count*(0.35+upper*0.65+crest+0.45*outer)+rand());
+    for(let j=0;j<n;j++) {
+      const a=angle+(j%2?1:-1)*(0.55+rand()*1.45);
+      const base=b.curve.getPointAt(0.42+0.58*rand());
+      const reach=sprig.reach*(0.5+rand()*0.7);
+      const shoot=V().set(cos(a)*reach,0,sin(a)*reach);
+      // 外缘转向镜头时会放大，随离轴距离收住短枝高度。
+      const ceiling=sprig.ceiling-0.24*Math.hypot(base.x+shoot.x,base.z+shoot.z);
+      shoot.y=min(reach*(0.15+rand()*0.74)+sprig.lift*crest,max(0,ceiling-base.y));
+      const end=base.clone().add(shoot);
+      const scale=options.clusterSize*(0.72+0.45*rand());
+      const width=V().set(-sin(a),0,cos(a)).multiplyScalar(0.008);
+      const l=base.clone().sub(width), r=base.clone().add(width);
+      leafIndex.push(vertex(l,amber[0]),vertex(r,amber[1]),vertex(end,amber[3]));
+      const leafCount=round(sprig.leaves*ratio*scale);
+      for(let k=0;k<leafCount;k++) {
+        const t=(k+rand())/leafCount;
+        const theta=a+2.4*k+b.phase;
+        const dir=V().set(cos(theta),0.24+rand(),sin(theta)).addScaledVector(shoot,1.2);
+        const origin=base.clone().addScaledVector(shoot,t);
+        leaf(origin,dir,options.leafSize*(0.08+0.108*rand())*scale,amber[floor(rand()*amber.length)]);
+      }
+      buds.push({center:end,scale,angle:a});
+    }
+  }
+  for(let i=0;buds.length && i<count('buds');i++) {
+    if(i%56===0)dot('haze',cluster(buds),haze,0.45+0.43*rand());
+    else dot('sparkle',cluster(buds),dust[1+floor(rand()*3)],0.04+0.095*rand()**2);
   }
 
   function geometry(positions,attribute,values) {
@@ -159,5 +208,7 @@ function createTreeGeometry(T, shape, options, narrow) {
   const bark=geometry(skin,'grain',grain);
   bark.setIndex(index);
   bark.computeVertexNormals();
-  return {bark,leaves:geometry(leaves,'color',tints),layers};
+  const canopy=geometry(leaves,'color',tints);
+  canopy.setIndex(leafIndex);
+  return {bark,leaves:canopy,layers};
 }

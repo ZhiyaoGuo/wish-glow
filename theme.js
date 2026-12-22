@@ -46,9 +46,12 @@
       mountCount: 32, sway: 0.045, spinSpeed: 0.54,
       fitWidth: 19.4, fitHeight: 0.975, orbitScale: 0.54,
       particles: { root: 26500, trunk: 37000, limb: 26000, twig: 16800,
-        tip: 7400, crown: 54000, glints: 2300, haze: 500, woodGlow: 330 },
+        tip: 7400, crown: 54000, buds: 13000, glints: 2300, haze: 500, woodGlow: 330 },
       narrowRatio: 0.62,
       clusterSize: 1.12, leafSize: 0.79, leafCount: 19,
+      // 末梢上侧的短枝。树冠中央略微上挑，低处保留疏枝。
+      sprig: { count: 2, leaves: 11, reach: 0.33, lift: 0.38, shade: 0.78, ceiling: 4.1 },
+      crownGlint: { min: 0.072, span: 0.235, pow: 4 },
       bark: { shadow: '#290B06', copper: '#A03C0D', sun: '#FFAA29', glint: gold.highlight },
       dust: ['#A6490C', '#ED760E', '#FFAE27', gold.champagne, gold.pale, gold.highlight],
       leaf: ['#A9490D', '#DC6C10', '#FF9B1D', '#FFC44F', gold.pale],
