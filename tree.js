@@ -105,6 +105,7 @@ function winterTree(canvas) {
     const {x,y:z}=wind.value, h=Math.max(0,p.y+1.5)*0.2;
     return out.set(p.x+x*h,p.y+z*h*p.x*0.17,p.z+z*h);
   }
+  const lanterns=createLanterns(T,trunk,camera,shape,geometry,sway,theme.festival);
   // 在相片投影和命中测试之前同步树和挂点。
   function pose(time,angle,e) {
     trunk.scale.setScalar(fit*mix(1,O.orbitScale,e));
@@ -546,5 +547,5 @@ function winterTree(canvas) {
   }
   // 聚合时相片不可见，图片就绪后预先上传纹理，避免首次展开时集中上传。
   const preparePhoto=texture=>renderer.initTexture(texture);
-  return {pose,draw,resize,scene,distance,mounts,overTrunk,preparePhoto};
+  return {pose,draw,resize,scene,distance,mounts,overTrunk,preparePhoto,lanterns};
 }

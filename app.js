@@ -26,6 +26,7 @@
     notice.textContent='无法启动 3D 场景，请在支持 WebGL 的浏览器中开启硬件加速后刷新';
     return;
   }
+  window.WishGlowLanterns=tree.lanterns.api;
   const night=winterNight($('#sky'),$('#snow'));
   let w,h,cy,u,span,top,bottom,mobile;
   function resize(){
@@ -401,6 +402,8 @@
     const pos=handPoint||hover;
     if(pos && selected<0 && keyFocus<0 && !wish)highlight=closest(pos.x,pos.y,!!handPoint);
     tree.pose(time,yaw,e);
+    const sense=!dragging&&!wish&&!rings&&!expansion&&!modalOpen()&&selected<0;
+    tree.lanterns.update(time*theme.animation.speed,dt,reduce.matches,sense,pos);
     stage.style.cursor=dragging?'grabbing':wish||selected>=0||hover&&overTrunk(hover.x,hover.y)?'pointer':'grab';
     photos.forEach((p,i)=>place(p,i,dt,e));
     shade.material.opacity=0.27*max(...photos.map(p=>ease(p.zoom)));
