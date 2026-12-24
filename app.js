@@ -27,7 +27,9 @@
     return;
   }
   window.WishGlowLanterns=tree.lanterns.api;
-  const night=winterNight($('#sky'),$('#snow'));
+  const world=$('#world');
+  const night=winterNight($('#sky'),$('#snow'),world,tree);
+  window.WishGlowNight=night.api;
   const wand=createWishWand($('#snow'),tree.lanterns.api,tree.shimmer,theme.wand,reduce);
   window.WishGlowWand=wand.api;
   let w,h,cy,u,span,top,bottom,mobile;
@@ -41,7 +43,7 @@
     u=min(span/8.77,w/7.16);
     const dpr=min(devicePixelRatio, w<720?2:1.6);
     const treeUnit=tree.resize(w,h,u,cy,dpr);
-    night.paint(w,h,treeUnit,cy,dpr);
+    night.paint(w,h,treeUnit,cy,dpr,u);
     wand.resize(h);
   }
   resize();
@@ -56,6 +58,12 @@
   const printGeo=new THREE.PlaneGeometry();
   let photos=[], rings=false, wish=false, selected=-1, highlight=-1;
   let keyFocus=-1, target=0, expansion=0, time=0, yaw=0, hover=null, dragging;
+  let idleAt=0,cameraTime=0,viewZoom=1;
+  function pauseCamera(){
+    idleAt=performance.now()+theme.night.camera.idleSeconds*1000;
+  }
+  for(const event of ['pointermove','pointerdown','pointerup','wheel','keydown'])
+    window.addEventListener(event,pauseCamera,{capture:true,passive:true});
   let gather=false;
   function refresh() {
     const viewing=selected>=0;
@@ -304,9 +312,8 @@
     return found;
   }
   function overTrunk(x,y){
-    return tree.overTrunk((x-w/2)/u,(cy-y)/u);
+    return tree.overTrunk((x-w/2)/(u*viewZoom),(cy-y)/(u*viewZoom));
   }
-  const world=$('#world');
   const treeView=()=>!wish&&!rings&&!expansion&&!modalOpen()&&selected<0;
   let tip=null;
   function track(ev){
@@ -382,7 +389,7 @@
     }
   });
   const pointer=$('#pointer');
-  let camActive=false, handPoint=null;
+  let camActive=false, handPoint=null,turnX=null;
   function cameraUI(active) {
     camActive=active;
     $('#monitor').hidden=!active;
@@ -392,15 +399,27 @@
   const hands=createHands($('video'),{
     status(text){$('#status').textContent=text},
     error(text){cameraUI(false);say(text)},
-    point(x,y){
+    point(x,y,action){
       pointer.hidden=x==null;
-      if(x==null) {handPoint=null;return}
+      if(x==null) {handPoint=turnX=null;return}
+      pauseCamera();
       // 将取景框中间区域映射到全屏，使手掌可完整留在画面里。
       handPoint={x:w*max(0,min(1,(x-0.1)/0.8)),y:h*max(0,min(1,(y-0.06)/0.82))};
+      // 只在树形下响应指向的横移，手掌展开或握拳时不带动树体。
+      if(action==='point'&&treeView()&&!dragging){
+        if(turnX==null)turnX=handPoint.x;
+        const dx=handPoint.x-turnX;
+        if(Math.abs(dx)>max(4,w*.004)){
+          yaw+=dx/u*.16;
+          turnX=handPoint.x;
+        }
+      }else turnX=null;
       pointer.style.left=handPoint.x+'px';pointer.style.top=handPoint.y+'px';
       keyFocus=-1;
     },
     gesture(name){
+      pauseCamera();
+      turnX=null;
       if(modalOpen())return;
       if(name==='open' && selected<0)toggleRing(true);
       if(name==='fist')toggleRing(false);
@@ -425,8 +444,10 @@
     if(gather && !moving)toggleRing(false);
     if(!reduce.matches) {
       time+=dt;
-      if(!dragging && !moving && !modalOpen() && selected<0 && keyFocus<0 && highlight<0) {
-        yaw+=dt*theme.animation.speed*theme.animation.rotation*mix(0.071*theme.tree.spinSpeed,0.041,expansion);
+      if(night.effects.autoCamera&&now>=idleAt&&!dragging&&!moving&&!modalOpen()&&!wish&&
+        !handPoint&&selected<0&&keyFocus<0&&highlight<0) {
+        cameraTime+=dt;
+        yaw+=dt*theme.animation.speed*theme.animation.rotation*mix(.071*theme.tree.spinSpeed*theme.night.camera.orbit,.041,expansion);
       }
     }
     if(reduce.matches)expansion=target;
@@ -435,7 +456,9 @@
     highlight=keyFocus;
     const pos=handPoint||hover;
     if(pos && selected<0 && keyFocus<0 && !wish)highlight=closest(pos.x,pos.y,!!handPoint);
-    tree.pose(time,yaw,e);
+    const camera=theme.night.camera;
+    viewZoom=night.effects.autoCamera&&!reduce.matches?1+camera.zoom*sin(cameraTime*2*PI/camera.period)*(1-e):1;
+    tree.pose(time,yaw,e,viewZoom,night.effects.glow);
     const visible=treeView(),aim=wand.aim(visible,tip);
     const sense=visible&&!dragging?.moved;
     const near=tree.lanterns.update(time*theme.animation.speed,dt,reduce.matches,sense,
@@ -445,9 +468,10 @@
     photos.forEach((p,i)=>place(p,i,dt,e));
     shade.material.opacity=0.27*max(...photos.map(p=>ease(p.zoom)));
     shade.visible=shade.material.opacity>0;
-    night.draw(time,moving?0.12:1,1-e);
+    night.draw(time,reduce.matches?0:dt,moving?0.12:1,1-e,viewZoom);
     wand.draw(time,dt,visible,near);
     tree.draw(time,yaw,e,wish);
+    night.reflect(now,time,e,viewZoom);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

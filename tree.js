@@ -36,7 +36,7 @@ function winterTree(canvas) {
   function dot(target,p,c,r){
     target.push(p.x,p.y,p.z,c.r,c.g,c.b,r,rand()*tau);
   }
-  const pointsUniforms = {clock:{value:0},px:{value:1}};
+  const pointsUniforms = {clock:{value:0},px:{value:1},glow:{value:0}};
   // 沿用原有金粉的位置和深度测试。只把屏幕上的灯杖轨迹与光波传给顶点着色器。
   const shimmer={
     halfView:new T.Vector2(), pass:new T.Vector4(), brush:new T.Vector2(),
@@ -112,7 +112,14 @@ function winterTree(canvas) {
   }
   const lanterns=createLanterns(T,trunk,camera,shape,geometry,sway,theme.festival);
   // 在相片投影和命中测试之前同步树和挂点。
-  function pose(time,angle,e) {
+  function pose(time,angle,e,zoom=1,glow=false) {
+    if(camera.zoom!==zoom){
+      camera.zoom=zoom;
+      camera.updateProjectionMatrix();
+      pointsUniforms.px.value=pixelScale*zoom;
+    }
+    pointsUniforms.glow.value=glow?theme.night.glow.particle:0;
+    lanterns.setGlow(glow?theme.night.glow.lantern:0);
     trunk.scale.setScalar(fit*mix(1,O.orbitScale,e));
     trunk.rotation.y=angle;
     pointsUniforms.clock.value=time;
@@ -130,7 +137,7 @@ function winterTree(canvas) {
     }
     const mat = new T.ShaderMaterial({
       uniforms:{
-        wind, clock:pointsUniforms.clock, px:pointsUniforms.px,
+        wind, clock:pointsUniforms.clock, px:pointsUniforms.px,softGlow:pointsUniforms.glow,
         halfView:{value:shimmer.halfView}, passage:{value:shimmer.pass}, brush:{value:shimmer.brush},
         waves:{value:shimmer.waves}, waveCount:{get value(){return shimmer.count}},
         uBrightness:{value:layer.brightness}, uTwinkle:{value:layer.twinkle},
@@ -192,6 +199,7 @@ function winterTree(canvas) {
           }`:''}
         }`,
       fragmentShader:`varying vec3 v;
+        uniform float softGlow;
         varying float vAlpha;
         void main(){
           vec2 p = gl_PointCoord * 2. - 1.;
@@ -199,7 +207,8 @@ function winterTree(canvas) {
           if(r>1.)discard;
           ${halo ? `gl_FragColor=vec4(sqrt(v),pow(1.-r,3.)*${(O.hazeStrength*GL.strength).toFixed(4)});` : layer.additive ? `float w = max(0.,1.-r*1.4);
           float ray=pow(max(0.,1.-abs(p.x*p.y)*22.),5.) * pow(1.-r,2.);
-          gl_FragColor=vec4(sqrt(max(v,0.))+0.12,(0.37*ray+0.44*w*w+1.-smoothstep(0.08,0.24,r))*vAlpha);` :
+          float halo=softGlow*smoothstep(.66,1.4,v.r+v.g*.48)*smoothstep(.09,.33,r)*pow(1.-r,2.);
+          gl_FragColor=vec4(sqrt(max(v,0.))+0.12,(halo+0.37*ray+0.44*w*w+1.-smoothstep(0.08,0.24,r))*vAlpha);` :
           `gl_FragColor=vec4(max(v,0.)*(1.-0.4*r),vAlpha);
           #include <colorspace_fragment>`}
         }`
@@ -545,7 +554,7 @@ function winterTree(canvas) {
       new T.LineBasicMaterial({color:GL.trail.color,transparent:true,opacity:Math.min(1,GL.trail.opacity*GL.strength),depthWrite:false})));
   }
   points(trails,tiny,'sparkle');
-  let wide,previous,aspect,fit;
+  let wide,previous,aspect,fit,pixelScale;
   const stem=shape.branches[0];
   const spine=stem.curve.getSpacedPoints(14).map((p,i)=>({p,r:shape.radius(stem,i/14)}));
   const hitPoint=V();
@@ -566,7 +575,8 @@ function winterTree(canvas) {
     camera.fov=360/PI*Math.atan(h/(2*u*distance));
     camera.setViewOffset(w,h,0,h/2-cy,w,h);
     camera.updateProjectionMatrix();
-    pointsUniforms.px.value=u*distance*dpr;
+    pixelScale=u*distance*dpr;
+    pointsUniforms.px.value=pixelScale*camera.zoom;
     previous=null;
     return u*fit;
   }

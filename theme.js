@@ -1,4 +1,4 @@
-// 引愿灵火。树体、节庆挂饰和灯杖独立调节。
+// 东方夜宴。夜景与镜头参数集中在 night，沿用已验收的树体、节庆挂饰和灯杖。
 (function () {
   'use strict';
 
@@ -35,8 +35,8 @@
   };
 
   const theme = {
-    version: '0.4.1',
-    name: '引愿灵火',
+    version: '0.5',
+    name: '东方夜宴',
     background,
     gold,
     red,
@@ -246,39 +246,33 @@
     },
 
     night: {
-      gradient: [background.deep, background.wine, background.cinnabar],
-      washes: [
-        { color: background.ambient, opacity: 0.58 },
-        { color: red.deep, opacity: 0.22 },
-        { color: background.ambient, opacity: 0.52 }
+      effects: {
+        mountains: true, petals: true, dust: true, reflection: true,
+        mist: true, glow: true, autoCamera: true
+      },
+      seed: 125,
+      sky: ['#10040A','#21060E','#380B14','#571826','#90412F'],
+      cloud: '#D86858', cloudOpacity: .126, vignette: .61,
+      ridges: [
+        { ink:'#431725', wash:'#8F433F', opacity:.59 },
+        { ink:'#2D1020', wash:'#742B33', opacity:.76 },
+        { ink:'#200D19', wash:'#5C2631', opacity:.91 },
+        { ink:'#160A12', wash:'#3E1621', opacity:1 }
       ],
-      cloud: { color: background.ambient, maxAlpha: 64 },
-      shade: { body: background.wine, bodyAlpha: 0.64, bottom: background.deep },
-      ground: {
-        outer: { color: red.deep, opacity: 0.36 },
-        inner: { color: gold.antique, opacity: 0.14 },
-        spark: { color: gold.pale, alpha: 0.55 },
-        rings: {
-          colors: [gold.champagne, gold.pale, gold.highlight, gold.pale, gold.champagne],
-          alphas: [0.27, 0.74, 0.13, 0.65, 0.28],
-          shadow: gold.amber
-        }
-      },
-      specks: { color: gold.highlight, alphaMin: 0.18, alphaSpan: 0.5 },
-      stars: { color: gold.pale, halo: gold.amber, haloOpacity: 0.22, speed: 1.45, haloScale: 2 },
+      roofs: '#200D14', windows: '#FFBA59', haze: '#FA8953',
+      water: ['#3B131D','#240912','#16050C','#0B0309'],
+      reflection: { fps: 22, width: 480, strength: .59, spread: .34, ripple: 1 },
+      mist: { color: '#FFB45A', opacity: .36, drift: .19 },
+      glow: { back: '#FF9E39', ambient: .135, particle: .24, lantern: .25 },
       dust: {
-        palette: [
-          gold.deep, gold.amber, gold.antique, gold.champagne,
-          gold.pale, gold.highlight
-        ],
-        fine: { min: 0.45, span: 2.2 },
-        big: { every: 43, min: 2.2, span: 3.5 },
-        speed: { fineMin: 7, fineSpan: 24, bigMin: 3, bigSpan: 8 },
-        sway: 24,
-        opacity: { fineMin: 0.2, fineSpan: 0.24, bigMin: 0.09, bigSpan: 0.16 },
-        halo: { fineThreshold: 1.9, fineScale: 2.8, fineOpacity: 0.16, bigScale: 3.4, bigOpacity: 0.2 }
+        count: 365, bokeh: 32, speed: 1, sway: 24,
+        colors: ['#FFAB45',gold.champagne,gold.pale,gold.highlight]
       },
-      mist: [gold.antique, red.deep, red.vermilion]
+      petals: {
+        count: 25, size: 1.2, gravity: 1.5, wind: .58, tumble: 1,
+        shadow: '#790623', face: '#F62937', fringe: '#FF9971'
+      },
+      camera: { idleSeconds: 4, zoom: .011, period: 34, orbit: .62 }
     }
   };
 

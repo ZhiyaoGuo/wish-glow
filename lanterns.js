@@ -180,7 +180,10 @@ function createLanterns(T,trunk,camera,shape,geometry,sway,options) {
     bindWish(id,data){const l=byId.get(id);if(!l)return false;l.wish=data;return true},
     setPose,returnHome:id=>setPose(id)
   };
-  return {update,api};
+  function setGlow(gain){
+    art.aura.material.uniforms.intensity.value=options.halo*(1+gain);
+  }
+  return {update,api,setGlow};
 }
 
 // 顺着已有索引分块。相邻面大多在同一树枝上，先排除射线没有碰到的块。

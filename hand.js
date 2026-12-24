@@ -62,7 +62,7 @@
         x += (u - x) * gain;
         y += (v - y) * gain;
       }
-      point(x, y);
+      point(x, y, action);
       frames = action === previous ? frames + 1 : 1;
       previous = action;
       released = action === 'pinch' ? 0 : released + 1;
