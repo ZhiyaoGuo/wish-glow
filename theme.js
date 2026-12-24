@@ -1,4 +1,4 @@
-// 福灯高挂。沿用金枝生长的树体，节庆挂饰单独调节。
+// 引愿灵火。树体、节庆挂饰和灯杖独立调节。
 (function () {
   'use strict';
 
@@ -35,8 +35,8 @@
   };
 
   const theme = {
-    version: '0.4',
-    name: '福灯高挂',
+    version: '0.4.1',
+    name: '引愿灵火',
     background,
     gold,
     red,
@@ -57,6 +57,16 @@
       leaf: ['#A9490D', '#DC6C10', '#FF9B1D', '#FFC44F', gold.pale],
       haze: '#FF7314', hazeStrength: 0.24,
       legacyDecorations: false
+    },
+
+    wand: {
+      scale: 1, tilt: 30, senseRadius: 24, touchPadding: 11,
+      trailLimit: 110, trailLife: [0.22,0.46], shimmerRadius: 58, waveRadius: 152,
+      gather: 0.20, arrival: 0.58, lit: 1.02, response: 0.72, duration: 1.30,
+      palette: {
+        rim: '#814014', amber: '#FC9316', gold: '#FFCC55', light: '#FFF1A5',
+        white: '#FFFEEF', shade: '#39100B', cinnabar: '#F32925', garnet: '#850D1D'
+      }
     },
 
     festival: {

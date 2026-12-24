@@ -37,6 +37,11 @@ function winterTree(canvas) {
     target.push(p.x,p.y,p.z,c.r,c.g,c.b,r,rand()*tau);
   }
   const pointsUniforms = {clock:{value:0},px:{value:1}};
+  // 沿用原有金粉的位置和深度测试。只把屏幕上的灯杖轨迹与光波传给顶点着色器。
+  const shimmer={
+    halfView:new T.Vector2(), pass:new T.Vector4(), brush:new T.Vector2(),
+    waves:Array.from({length:4},()=>new T.Vector4()), count:0
+  };
   const O=theme.tree;
   const shape=createTreeShape(T,O);
   const geometry=createTreeGeometry(T,shape,O,narrow);
@@ -117,6 +122,7 @@ function winterTree(canvas) {
   }
   function points(parent,data,kind) {
     const halo=kind==='haze';
+    const gleam=parent===trunk&&(kind==='sparkle'||kind==='candle');
     const layer=P.layers[halo?'sparkle':kind];
     const geo = new T.BufferGeometry(), buf = new T.InterleavedBuffer(new Float32Array(data),8);
     for(const [name,offset,size] of [['position',0,3],['color',3,3],['size',6,1],['phase',7,1]]) {
@@ -125,6 +131,8 @@ function winterTree(canvas) {
     const mat = new T.ShaderMaterial({
       uniforms:{
         wind, clock:pointsUniforms.clock, px:pointsUniforms.px,
+        halfView:{value:shimmer.halfView}, passage:{value:shimmer.pass}, brush:{value:shimmer.brush},
+        waves:{value:shimmer.waves}, waveCount:{get value(){return shimmer.count}},
         uBrightness:{value:layer.brightness}, uTwinkle:{value:layer.twinkle},
         uLight:{value:new T.Vector2(layer.lightMin,layer.lightMax)},
         uSpeed:{value:new T.Vector2(layer.speedMin,layer.speedMax)},
@@ -139,6 +147,9 @@ function winterTree(canvas) {
         uniform vec2 uLight, uSpeed, uOpacity;
         uniform vec3 uStar;
         attribute float size,phase;
+        uniform vec2 halfView,brush;
+        uniform vec4 passage,waves[4];
+        uniform int waveCount;
         attribute vec3 color;
         varying vec3 v;
         varying float vAlpha;
@@ -159,6 +170,26 @@ function winterTree(canvas) {
           vAlpha = mix(uOpacity.x,uOpacity.y,hash11(phase*3.1+2.2));
           ${parent===trunk?'vAlpha *= 1.-0.62*smoothstep(17.,22.,-mv.z);':''}
           gl_PointSize = max(uMinPixel,px*size*length(modelMatrix[0].xyz)/-mv.z*mix(1.,uStar.z,star));
+          ${gleam?`
+          if((brush.y>0.||waveCount>0)&&position.y> -1.85){
+            vec2 screen=(gl_Position.xy/gl_Position.w+vec2(1.,-1.))*halfView;
+            float flash=0.;
+            if(brush.y>0.){
+              vec2 line=passage.zw-passage.xy;
+              float f=clamp(dot(screen-passage.xy,line)/max(dot(line,line),.01),0.,1.);
+              flash=(1.-smoothstep(0.,brush.x,length(screen-passage.xy-f*line)))*brush.y;
+            }
+            for(int i=0;i<4;i++){
+              if(i>=waveCount)break;
+              vec4 wave=waves[i];
+              float gap=abs(distance(screen,wave.xy)-wave.z);
+              flash=max(flash,wave.w*(1.-smoothstep(0.,brush.x*.7,gap)));
+            }
+            flash*=smoothstep(.72,1.,hash11(phase*17.2));
+            gl_PointSize*=1.+flash*1.6;
+            v+=flash*vec3(1.,.68,.25);
+            vAlpha+=flash*.55;
+          }`:''}
         }`,
       fragmentShader:`varying vec3 v;
         varying float vAlpha;
@@ -527,6 +558,7 @@ function winterTree(canvas) {
     });
   }
   function resize(w,h,u,cy,dpr){
+    shimmer.halfView.set(w*.5,-h*.5);
     fit=Math.min(O.fitHeight,w/(u*O.fitWidth));
     wide=Math.min(1.27,w/(u*16.7));aspect=w/h;
     renderer.setPixelRatio(dpr);
@@ -547,5 +579,5 @@ function winterTree(canvas) {
   }
   // 聚合时相片不可见，图片就绪后预先上传纹理，避免首次展开时集中上传。
   const preparePhoto=texture=>renderer.initTexture(texture);
-  return {pose,draw,resize,scene,distance,mounts,overTrunk,preparePhoto,lanterns};
+  return {pose,draw,resize,scene,distance,mounts,overTrunk,preparePhoto,lanterns,shimmer};
 }

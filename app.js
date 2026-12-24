@@ -28,6 +28,8 @@
   }
   window.WishGlowLanterns=tree.lanterns.api;
   const night=winterNight($('#sky'),$('#snow'));
+  const wand=createWishWand($('#snow'),tree.lanterns.api,tree.shimmer,theme.wand,reduce);
+  window.WishGlowWand=wand.api;
   let w,h,cy,u,span,top,bottom,mobile;
   function resize(){
     w=stage.clientWidth;h=stage.clientHeight;
@@ -40,6 +42,7 @@
     const dpr=min(devicePixelRatio, w<720?2:1.6);
     const treeUnit=tree.resize(w,h,u,cy,dpr);
     night.paint(w,h,treeUnit,cy,dpr);
+    wand.resize(h);
   }
   resize();
   window.addEventListener('resize',resize);
@@ -303,28 +306,59 @@
   function overTrunk(x,y){
     return tree.overTrunk((x-w/2)/u,(cy-y)/u);
   }
+  const world=$('#world');
+  const treeView=()=>!wish&&!rings&&!expansion&&!modalOpen()&&selected<0;
+  let tip=null;
+  function track(ev){
+    const {clientX:x,clientY:y}=ev;
+    const target=dragging?document.elementFromPoint(x,y):ev.target;
+    tip=target===world&&y>=top&&y<=bottom?{x,y,touch:ev.pointerType==='touch'}:null;
+  }
+  function lampAt(){
+    if(!tip||!treeView())return null;
+    return tree.lanterns.api.hitTest(tip.x,tip.y,tip.touch?theme.wand.touchPadding:0);
+  }
+  stage.addEventListener('pointerover',ev=>{
+    if(ev.isPrimary&&ev.pointerType!=='touch')track(ev);
+  });
   stage.addEventListener('pointerdown',ev=>{
-    if(selected>=0 || wish || ev.target.closest('button'))return;
-    dragging={x:ev.clientX,delta:0};
+    if(!ev.isPrimary||ev.button!==0||selected>=0||wish||ev.target.closest('button'))return;
+    track(ev);
+    dragging={id:ev.pointerId,x:ev.clientX,y:ev.clientY,lastX:ev.clientX,
+      threshold:tip?.touch?9:5,moved:false,lamp:lampAt()?.id};
     stage.setPointerCapture(ev.pointerId);
   });
   stage.addEventListener('pointermove',ev=>{
+    if(!ev.isPrimary||dragging&&dragging.id!==ev.pointerId)return;
     keyFocus=-1;
+    track(ev);
     if(dragging){
-      const delta=ev.clientX-dragging.x;
-      dragging.delta+=Math.abs(delta);
-      yaw+=delta/u*0.22;
-      dragging.x=ev.clientX;
+      if(Math.hypot(ev.clientX-dragging.x,ev.clientY-dragging.y)>dragging.threshold)dragging.moved=true;
+      if(dragging.moved){
+        yaw+=(ev.clientX-dragging.lastX)/u*.22;
+        dragging.lastX=ev.clientX;
+      }
       hover=null;
     }else if(ev.pointerType!=='touch')hover={x:ev.clientX,y:ev.clientY};
   });
-  stage.onpointerleave=()=>{hover=null};
-  stage.onpointercancel=()=>{dragging=null};
+  stage.onpointerleave=()=>{hover=tip=null};
+  function cancelPointer(){hover=tip=dragging=null}
+  stage.onpointercancel=cancelPointer;
+  stage.onlostpointercapture=ev=>{if(dragging?.id===ev.pointerId)cancelPointer()};
+  window.addEventListener('blur',cancelPointer);
   stage.onpointerup=ev=>{
-    const moved=dragging?.delta>5;
+    if(!ev.isPrimary||ev.button!==0||dragging&&dragging.id!==ev.pointerId)return;
+    const press=dragging;
+    track(ev);
+    const moved=press&&(press.moved||Math.hypot(ev.clientX-press.x,ev.clientY-press.y)>press.threshold);
+    const lamp=press?.lamp&&!moved?lampAt():null;
+    if(ev.pointerType==='touch')tip=null;
     dragging=null;
     if(moved||ev.target.closest('button'))return;
     if(selected>=0||wish)close();
+    else if(press?.lamp){
+      if(lamp?.id===press.lamp)wand.activate(lamp,ev.clientX,ev.clientY);
+    }
     else if(overTrunk(ev.clientX,ev.clientY))greeting();
     else {
       const hit=closest(ev.clientX,ev.clientY,ev.pointerType==='touch');
@@ -402,14 +436,18 @@
     const pos=handPoint||hover;
     if(pos && selected<0 && keyFocus<0 && !wish)highlight=closest(pos.x,pos.y,!!handPoint);
     tree.pose(time,yaw,e);
-    const sense=!dragging&&!wish&&!rings&&!expansion&&!modalOpen()&&selected<0;
-    tree.lanterns.update(time*theme.animation.speed,dt,reduce.matches,sense,pos);
-    stage.style.cursor=dragging?'grabbing':wish||selected>=0||hover&&overTrunk(hover.x,hover.y)?'pointer':'grab';
+    const visible=treeView(),aim=wand.aim(visible,tip);
+    const sense=visible&&!dragging?.moved;
+    const near=tree.lanterns.update(time*theme.animation.speed,dt,reduce.matches,sense,
+      aim||handPoint,aim?wand.radius:0);
+    stage.style.cursor=visible&&tip&&!tip.touch?'none':dragging?'grabbing':
+      wish||selected>=0||hover&&overTrunk(hover.x,hover.y)?'pointer':'grab';
     photos.forEach((p,i)=>place(p,i,dt,e));
     shade.material.opacity=0.27*max(...photos.map(p=>ease(p.zoom)));
     shade.visible=shade.material.opacity>0;
-    tree.draw(time,yaw,e,wish);
     night.draw(time,moving?0.12:1,1-e);
+    wand.draw(time,dt,visible,near);
+    tree.draw(time,yaw,e,wish);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
