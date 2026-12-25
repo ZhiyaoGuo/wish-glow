@@ -7,7 +7,7 @@
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const guide = $('#helpDialog'), card = $('#giftCard');
   const modalOpen = () => guide.open || card.open;
-  const stage=$('#stage'), mode=$('#mode'), greet=$('#greet');
+  const stage=$('#stage'), actions=$('#actions');
   const notice = $('#notice');
   const theme = window.WishGlowTheme;
   let noticeTimer;
@@ -35,7 +35,7 @@
   let w,h,cy,u,span,top,bottom,mobile;
   function resize(){
     w=stage.clientWidth;h=stage.clientHeight;
-    top=$('header').getBoundingClientRect().bottom+10;
+    top=max($('header').getBoundingClientRect().bottom,$('.motto').getBoundingClientRect().bottom)+10;
     bottom=min($('#middle').getBoundingClientRect().top,$('#toolbar').getBoundingClientRect().top)-10;
     mobile=w<h*0.83;
     cy=(top+bottom)/2;
@@ -64,34 +64,20 @@
   }
   for(const event of ['pointermove','pointerdown','pointerup','wheel','keydown'])
     window.addEventListener(event,pauseCamera,{capture:true,passive:true});
-  let gather=false;
   function refresh() {
     const viewing=selected>=0;
     $('#viewer').hidden=!viewing;
-    mode.hidden=viewing||wish;
-    greet.hidden=viewing||wish;
+    actions.hidden=viewing||wish;
     $('#dismissWish').hidden=!wish;
     $('#wish').hidden=!wish;
     $('#page').textContent=viewing? (selected+1)+' / '+photos.length:'';
     $('#prev').disabled=$('#next').disabled=photos.length<2;
-    $('#mode span').textContent=rings?'聚成树':'展开照片';
-    $('#mode use').setAttribute('href',rings?'#tree':'#orbit');
     target=Number(rings&&!wish);
     highlight=keyFocus=-1;
     hover=null;
   }
-  function toggleRing(on) {
-    gather=false;
-    wish=false;
-    if (!on && selected>=0) {
-      selected=-1;
-      gather=true;
-    } else rings=on;
-    refresh();
-  }
   function show(i) {
     if(wish || !photos.length) return;
-    gather=false;
     selected=(i+photos.length)%photos.length;
     rings=true;
     refresh();
@@ -105,21 +91,24 @@
   function greeting() {
     if(selected>=0)return;
     wish=!wish;
-    gather=false;
     refresh();
   }
-  mode.onclick=()=>toggleRing(!rings);
   $('#dismissWish').onclick=close;
   $('#exit').onclick=close;
   $('#next').onclick=()=>show(selected+1);
   $('#prev').onclick=()=>show(selected-1);
-  $('#instructions').append($('.tips').cloneNode(true));
+  const wishesDialog=createWishDialog(card);
+  $('#scan').onclick=wishesDialog.scan;
+  $('#review').onclick=()=>say('祝福回顾暂未开放');
+  $('#lottery').onclick=()=>say('幸运抽奖暂未开放');
   $('#guide').onclick=()=>guide.showModal();
-  guide.onclick=event=>{
-    const rect=guide.getBoundingClientRect();
-    if(event.clientX<rect.left || event.clientX>rect.right || event.clientY<rect.top || event.clientY>rect.bottom) guide.close();
-  };
-  const wishes=['平安喜乐','温暖常在','万事胜意','好梦成真','冬日有约','岁岁欢愉'];
+  for(const dialog of [guide,card]){
+    dialog.onclick=event=>{
+      const rect=dialog.getBoundingClientRect();
+      if(event.clientX<rect.left || event.clientX>rect.right || event.clientY<rect.top || event.clientY>rect.bottom) dialog.close();
+    };
+  }
+  const wishes=['平安喜乐','温暖常在','万事胜意','好梦成真','前程似锦','岁岁欢愉'];
   [[9,20,-11],[76,16,9],[14,65,8],[77,62,-8],[3,44,-6],[83,38,7]].forEach(([x,y,angle],i)=>{
     const el=document.createElement('em');
     el.textContent=wishes[i];
@@ -164,7 +153,7 @@
   }
   function mountPhoto({src,title},i) {
     const el=document.createElement('button');
-    el.setAttribute('aria-label','放大照片 · '+title);
+    el.setAttribute('aria-label','放大查看 · '+title);
     el.onclick=event=>{
       event.stopPropagation();
       if (selected<0)show(i);
@@ -192,33 +181,24 @@
       }
       photo.ready=true;
     };
-    img.onerror=()=>{if(el.isConnected)say('有照片加载失败，请尝试恢复示例照片')};
+    img.onerror=()=>{if(el.isConnected)say('展示内容加载失败')};
     img.src=src;
     return photo;
   }
-  const album=createAlbum({
-    change(list,custom) {
-      for(const p of photos) {
-        tree.scene.remove(p.plane);
-        p.plane.material.map?.dispose();
-        p.plane.material.dispose();
-        p.el.remove();
-      }
-      selected=-1;wish=gather=false;
-      photos=list.map(mountPhoto);
-      $('#restore').hidden=!custom;
-      $('#count').textContent=photos.length+' 张照片';
-      refresh();
-    },
-    notice:say
-  });
-  album.load();
-  $('#upload').onclick=()=>$('#files').click();
-  $('#files').onchange=e=>{
-    album.replace(e.target.files);
-    e.target.value='';
-  };
-  $('#restore').onclick=()=>album.restore();
+  // 沿用旧相框挂点与星环动画，等待后续祝福展示提供内容。
+  function setPrints(list) {
+    for(const p of photos) {
+      tree.scene.remove(p.plane);
+      p.plane.material.map?.dispose();
+      p.plane.material.dispose();
+      p.el.remove();
+    }
+    photos=list.map(mountPhoto);
+    selected=-1;
+    rings=photos.length>0;
+    refresh();
+  }
+  setPrints([]);
   $('#expand').hidden=!document.fullscreenEnabled;
   $('#expand').onclick=async()=>{
     try {
@@ -299,12 +279,12 @@
     Object.assign(p,{sx,sy,z,pw,ph,hidden});
   }
 
-  function closest(x,y,hand) {
+  function closest(x,y,touch) {
     let found=-1,best=Infinity;
     photos.forEach(({sx,sy,pw,ph,z,hidden},i)=>{
       if(hidden)return;
       const dx=Math.abs(x-sx),dy=Math.abs(y-sy);
-      const extra=hand?max(21,u*0.39):6;
+      const extra=touch?max(21,u*0.39):6;
       if(dx>pw*0.51+extra || dy>ph*0.51+extra)return;
       const score=Math.hypot(dx,dy)-z*3;
       if(score<best){best=score;found=i}
@@ -367,7 +347,7 @@
       if(lamp?.id===press.lamp)wand.activate(lamp,ev.clientX,ev.clientY);
     }
     else if(overTrunk(ev.clientX,ev.clientY))greeting();
-    else {
+    else if(rings){
       const hit=closest(ev.clientX,ev.clientY,ev.pointerType==='touch');
       if(hit>=0) show(hit);
     }
@@ -380,72 +360,23 @@
       ev.preventDefault();
       const delta=ev.key==='ArrowRight'?1:-1;
       if(selected>=0)show(selected+delta);
-      else{
-        if(!rings)toggleRing(true);
+      else if(!rings)yaw+=delta*PI/18;
+      else if(photos.length){
         keyFocus=keyFocus<0?(delta>0?0:photos.length-1):(keyFocus+delta+photos.length)%photos.length;
       }
     }else if(ev.key==='Enter' && keyFocus>=0){
       ev.preventDefault();show(keyFocus);
     }
   });
-  const pointer=$('#pointer');
-  let camActive=false, handPoint=null,turnX=null;
-  function cameraUI(active) {
-    camActive=active;
-    $('#monitor').hidden=!active;
-    $('#toggleCam span').textContent=active?'关闭摄像头':'开启摄像头';
-    $('#toggleCam').setAttribute('aria-pressed',String(active));
-  }
-  const hands=createHands($('video'),{
-    status(text){$('#status').textContent=text},
-    error(text){cameraUI(false);say(text)},
-    point(x,y,action){
-      pointer.hidden=x==null;
-      if(x==null) {handPoint=turnX=null;return}
-      pauseCamera();
-      // 将取景框中间区域映射到全屏，使手掌可完整留在画面里。
-      handPoint={x:w*max(0,min(1,(x-0.1)/0.8)),y:h*max(0,min(1,(y-0.06)/0.82))};
-      // 只在树形下响应指向的横移，手掌展开或握拳时不带动树体。
-      if(action==='point'&&treeView()&&!dragging){
-        if(turnX==null)turnX=handPoint.x;
-        const dx=handPoint.x-turnX;
-        if(Math.abs(dx)>max(4,w*.004)){
-          yaw+=dx/u*.16;
-          turnX=handPoint.x;
-        }
-      }else turnX=null;
-      pointer.style.left=handPoint.x+'px';pointer.style.top=handPoint.y+'px';
-      keyFocus=-1;
-    },
-    gesture(name){
-      pauseCamera();
-      turnX=null;
-      if(modalOpen())return;
-      if(name==='open' && selected<0)toggleRing(true);
-      if(name==='fist')toggleRing(false);
-      if(name==='pinch' && handPoint && !wish && selected<0) {
-        const i=closest(handPoint.x,handPoint.y,true);
-        if(i>=0)show(i);
-      }
-    }
-  });
-  $('#toggleCam').onclick=async()=>{
-    if(camActive){hands.stop();cameraUI(false);return}
-    cameraUI(true);
-    try {await hands.start()}
-    catch(error){cameraUI(false);say(error.message+'，仍可点击照片')}
-  };
-  window.addEventListener('pagehide',()=>cameraUI(false));
   let last=performance.now();
   function frame(now) {
     const dt=max(0,min(0.1,(now-last)/1000));
     last=now;
     const moving=photos.some(p=>p.zoom>0);
-    if(gather && !moving)toggleRing(false);
     if(!reduce.matches) {
       time+=dt;
       if(night.effects.autoCamera&&now>=idleAt&&!dragging&&!moving&&!modalOpen()&&!wish&&
-        !handPoint&&selected<0&&keyFocus<0&&highlight<0) {
+        selected<0&&keyFocus<0&&highlight<0) {
         cameraTime+=dt;
         yaw+=dt*theme.animation.speed*theme.animation.rotation*mix(.071*theme.tree.spinSpeed*theme.night.camera.orbit,.041,expansion);
       }
@@ -454,19 +385,18 @@
     else expansion+=max(-dt/1.42,min(target-expansion,dt/1.42));
     const e=ease(expansion);
     highlight=keyFocus;
-    const pos=handPoint||hover;
-    if(pos && selected<0 && keyFocus<0 && !wish)highlight=closest(pos.x,pos.y,!!handPoint);
+    if(rings && hover && selected<0 && keyFocus<0 && !wish)highlight=closest(hover.x,hover.y,false);
     const camera=theme.night.camera;
     viewZoom=night.effects.autoCamera&&!reduce.matches?1+camera.zoom*sin(cameraTime*2*PI/camera.period)*(1-e):1;
     tree.pose(time,yaw,e,viewZoom,night.effects.glow);
     const visible=treeView(),aim=wand.aim(visible,tip);
     const sense=visible&&!dragging?.moved;
     const near=tree.lanterns.update(time*theme.animation.speed,dt,reduce.matches,sense,
-      aim||handPoint,aim?wand.radius:0);
+      aim,aim?wand.radius:0);
     stage.style.cursor=visible&&tip&&!tip.touch?'none':dragging?'grabbing':
       wish||selected>=0||hover&&overTrunk(hover.x,hover.y)?'pointer':'grab';
     photos.forEach((p,i)=>place(p,i,dt,e));
-    shade.material.opacity=0.27*max(...photos.map(p=>ease(p.zoom)));
+    shade.material.opacity=0.27*max(0,...photos.map(p=>ease(p.zoom)));
     shade.visible=shade.material.opacity>0;
     night.draw(time,reduce.matches?0:dt,moving?0.12:1,1-e,viewZoom);
     wand.draw(time,dt,visible,near);

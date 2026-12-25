@@ -350,10 +350,7 @@ function createWishWand(canvas,lamps,shimmer,options,reduce) {
     }
     return true;
   }
-  let finger=null;
-  // 相机模块将来可以传入已映射的视口坐标，当前手势回调不变。
   const api={
-    setFinger(x,y){finger=Number.isFinite(x)&&Number.isFinite(y)?{x,y,touch:true}:null},
     lightAt(x,y){return activate(lamps.hitTest(x,y),x,y)}
   };
   function resize(h){
@@ -363,7 +360,7 @@ function createWishWand(canvas,lamps,shimmer,options,reduce) {
     previous=null;remainder=0;trail.length=0;
   }
   function aim(enabled,pointer){
-    point=enabled?(finger||pointer):null;
+    point=enabled?pointer:null;
     return point;
   }
   function draw(time,dt,visible,near){

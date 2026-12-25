@@ -23,71 +23,16 @@
 #giftTitle {outline:none;text-align:center;font:600 25px/1.45 var(--serif);color:var(--wg-gift-title);letter-spacing:.14em;margin:5px 0 20px;text-indent:.14em}
 #giftCard p {margin:9px 0;color:var(--wg-gift-text);font-size:13px}
 #giftCard p:empty {display:none}
-#giftCard small {font-size:12px;font-weight:400;color:var(--wg-gift-small);letter-spacing:0;margin-left:4px}
-#giftCard label {display:block;font-size:14px;letter-spacing:.08em;min-width:0}
-#giftCard input,#giftCard textarea {
-  display:block;width:100%;min-width:0;
-  padding:10px 13px;margin:6px 0 0;
-  border:1px solid var(--wg-gift-input-border);border-radius:10px;
-  background:var(--wg-gift-input-bg);color:var(--wg-gift-input-text);caret-color:var(--gold);
-  font:14px/1.55 "Segoe UI","Microsoft YaHei",sans-serif;
-  box-shadow:inset 0 2px 6px var(--wg-gift-input-shadow);
-  user-select:text;
-}
-#giftCard textarea {resize:vertical;min-height:70px;max-height:35dvh}
-#giftCard :is(input,textarea)::placeholder {color:var(--wg-gift-placeholder)}
-#giftCard :is(input,textarea):focus {outline:none;border-color:var(--gold);box-shadow:0 0 0 3px var(--wg-gift-focus-ring)}
-#giftEditor {display:grid;gap:15px}
-.gift-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.gift-pair>div {min-width:0}
-#wishLength {float:right;font-variant-numeric:tabular-nums}
-.gift-secret {position:relative}
-#giftCard .gift-secret input {padding-right:44px}
-.gift-secret button {position:absolute;right:0;top:0;height:100%;width:44px}
-.gift-secret button svg {color:var(--wg-gift-secret-icon)}
-.gift-secret input[type=password]+button path {display:none}
-#giftCard .gift-note {display:flex;align-items:center;gap:7px;margin:-4px 0 0;font-size:12px}
-.gift-note svg {width:15px;height:15px;color:var(--gold)}
-#giftExtra {border-block:var(--line);padding:0 2px}
-#giftExtra summary {display:flex;align-items:center;gap:8px;list-style:none;cursor:pointer;min-height:48px;letter-spacing:.08em;color:var(--gold)}
-#giftExtra summary::-webkit-details-marker {display:none}
-#giftExtra summary:focus-visible {outline:2px solid var(--gold)}
-#giftExtra summary svg:last-child {margin-left:auto;transform:rotate(-90deg);width:16px}
-#giftExtra[open] summary svg:last-child {transform:rotate(90deg)}
-#giftExtra label {margin:0 0 14px}
-#giftCard .pill {height:46px;padding:0 14px;letter-spacing:.08em}
-#giftCard .gold {color:var(--wg-ui-ink);font-weight:600;background:linear-gradient(115deg,var(--wg-ui-gold-button-from),var(--wg-ui-gold-button-to));border-color:var(--wg-ui-gold-button-border);box-shadow:0 3px 22px var(--wg-ui-gold-button-shadow)}
-#giftCard .gold svg {color:var(--wg-ui-ink)}
-#giftCard .gold:hover {box-shadow:0 0 24px var(--wg-ui-gold-button-hover)}
-.gift-actions {display:grid;grid-template-columns:2fr 3fr;gap:12px;margin-top:6px}
-#giftShare .gift-actions {grid-template-columns:1fr 1fr;margin-top:20px}
-#giftCard .gift-back {margin:14px auto 0;color:var(--gold);min-height:30px}
-#giftCard #giftError,#giftCard #wishLength.over {color:var(--wg-gift-error)}
-#giftCard #giftError {text-align:center;margin:14px 0 0}
-#giftCard form #giftError {text-align:left;margin:5px 0}
-#giftCard #giftEditor>#giftError {margin:-6px 0 0}
-#giftCard #giftEditor :is(input,textarea)[aria-invalid=true],#giftCard #giftKey[aria-invalid=true] {border-color:var(--wg-gift-error)}
-#giftCard #copyStatus {color:var(--wg-gift-copy-status)}
-#giftCard #giftUrl {font:13px/1.5 Consolas,monospace;resize:none;overflow-wrap:anywhere;scrollbar-width:thin}
-#giftCard .gift-dedication {text-align:center;font:18px/1.6 var(--serif);margin:0 0 20px;color:var(--wg-gift-dedication)}
-#giftDecrypt,#giftBack {margin:22px auto 0;min-width:60%}
+#scanPanel {text-align:center}
+#scanPanel img {display:block;margin:0 auto;width:min(100%, 296px, 48dvh);border-radius:8px}
+#scanPanel p {margin:18px 0 0;font-size:15px;letter-spacing:.08em}
 #giftRead article {border-block:var(--line);padding:21px 5px;font:18px/1.8 var(--serif);color:var(--gold)}
 #giftRead article p {font:inherit;color:var(--wg-gift-read-text);margin:14px 0;white-space:pre-wrap}
 #giftRead #readFrom {text-align:right;margin-bottom:0;color:var(--wg-gift-read-from)}
-#readExtra {border-top:1px dashed var(--wg-gift-extra-line);margin-top:18px;padding-top:16px}
-#readExtra strong {display:flex;align-items:center;gap:9px}
-#giftRead #readContent {margin:6px 0 0;font-size:16px}
 @media(max-width:560px) {
   #giftCard {padding:16px 21px 23px;max-height:calc(100dvh - 20px)}
   #giftTitle {font-size:22px;margin:3px 0 14px}
   #giftClose {right:13px;top:13px}
   .gift-crest svg {height:41px;width:132px}
   .gift-crest:before,.gift-crest:after {width:10%}
-  #giftEditor {gap:12px}
-  .gift-security {grid-template-columns:1fr}
-  .gift-pair,.gift-actions {gap:10px}
-  #giftCard input,#giftCard textarea {font-size:16px;padding:8px 10px}
-  #giftCard :is(input,textarea)::placeholder {font-size:14px}
-  #giftCard .gift-note {font-size:11.5px;gap:5px}
-  #giftCard .pill {padding:0 8px;gap:6px;letter-spacing:0;font-size:14px}
 }

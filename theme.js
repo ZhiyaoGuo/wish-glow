@@ -1,4 +1,4 @@
-// 东方夜宴。夜景与镜头参数集中在 night，沿用已验收的树体、节庆挂饰和灯杖。
+// 祝福焕新。夜景与镜头参数集中在 night，沿用已验收的树体、节庆挂饰和灯杖。
 (function () {
   'use strict';
 
@@ -35,8 +35,8 @@
   };
 
   const theme = {
-    version: '0.5',
-    name: '东方夜宴',
+    version: '0.6',
+    name: '祝福焕新',
     background,
     gold,
     red,
@@ -313,12 +313,6 @@
     '--wg-ui-gold-button-border': gold.pale,
     '--wg-ui-gold-button-shadow': rgba(gold.antique, 0.22),
     '--wg-ui-gold-button-hover': rgba(gold.champagne, 0.46),
-    '--wg-ui-monitor-bg': rgba(background.deep, 0.9),
-    '--wg-ui-footer-bg': rgba(background.deep, 0.42),
-    '--wg-ui-status': gold.champagne,
-    '--wg-ui-pointer-core': gold.highlight,
-    '--wg-ui-pointer-border': gold.pale,
-    '--wg-ui-pointer-glow': rgba(gold.champagne, 0.85),
     '--wg-ui-photo-glow': rgba(gold.pale, 0.72),
     '--wg-ui-paper': gold.highlight,
     '--wg-ui-paper-ink': background.cinnabar,
@@ -355,20 +349,8 @@
     '--wg-gift-crest-glow': rgba(gold.champagne, 0.25),
     '--wg-gift-title': gold.pale,
     '--wg-gift-text': rgba(gold.pale, 0.72),
-    '--wg-gift-small': rgba(gold.champagne, 0.6),
-    '--wg-gift-input-border': rgba(gold.champagne, 0.28),
-    '--wg-gift-input-bg': rgba(background.deep, 0.45),
-    '--wg-gift-input-text': gold.highlight,
-    '--wg-gift-input-shadow': rgba(background.deep, 0.35),
-    '--wg-gift-placeholder': rgba(gold.champagne, 0.45),
-    '--wg-gift-focus-ring': rgba(gold.champagne, 0.1),
-    '--wg-gift-secret-icon': rgba(gold.pale, 0.7),
-    '--wg-gift-error': red.coral,
-    '--wg-gift-copy-status': gold.pale,
-    '--wg-gift-dedication': gold.highlight,
     '--wg-gift-read-text': gold.highlight,
-    '--wg-gift-read-from': gold.pale,
-    '--wg-gift-extra-line': rgba(gold.champagne, 0.33)
+    '--wg-gift-read-from': gold.pale
   };
 
   const root = document.documentElement;
