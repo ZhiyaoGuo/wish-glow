@@ -20,7 +20,6 @@
     <symbol id="parcel" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="5" rx="1"/><path d="M4 12v9h16v-9M12 7v14M12 7C1 8 5-4 12 7c7-11 11 1 0 0Z"/></symbol>
     <symbol id="full" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
     <symbol id="small" viewBox="0 0 24 24"><path d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5"/></symbol>
-    <symbol id="qr" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM6.5 6.5h.01m11 0h.01m-11 11h.01M14 14h3v3h4m0-3v.1M14 17v4h3m4 0h-.1"/></symbol>
     <symbol id="history" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v5l4 2"/></symbol>
   </svg>
 
@@ -39,16 +38,27 @@
     <h1>万愿生辉</h1>
     <span class="motto">每一份祝福，都汇聚成光。</span>
     <div class="row info">
-      <span class="row"><svg><use href="#letter"/></svg><span id="count" aria-live="polite">已收到 <b>0</b> 份祝福</span></span>
       <button id="guide" aria-label="操作说明" aria-haspopup="dialog"><svg><use href="#help"/></svg>操作说明</button>
     </div>
   </header>
+
+  <!-- 手机页上线后，填写实际地址及对应的本地黑白码图。 -->
+  <aside id="qrCard" aria-labelledby="qrTitle" data-mobile-url="" data-qr-src="">
+    <h2 id="qrTitle">扫码送祝福</h2>
+    <div class="qr-square">
+      <div id="qrPlaceholder">
+        <svg aria-hidden="true"><use href="#letter"/></svg>
+        二维码待配置
+      </div>
+    </div>
+    <p>发送祝福，参与幸运抽奖</p>
+    <span id="count" aria-live="polite" aria-atomic="true">已收到 <b>0</b> 份祝福</span>
+  </aside>
 
   <div id="toolbar">
     <div id="middle" class="row">
       <div id="actions" class="row">
         <button id="review" class="pill"><svg><use href="#history"/></svg>祝福回顾</button>
-        <button id="scan" class="pill gold" aria-haspopup="dialog"><svg><use href="#qr"/></svg>扫码送祝福</button>
         <button id="lottery" class="pill"><svg><use href="#parcel"/></svg>幸运抽奖</button>
       </div>
       <button id="dismissWish" class="pill" hidden><svg><use href="#close"/></svg>收起祝福</button>
@@ -88,12 +98,8 @@
         <path d="M90 34v6m-3-3h6"/>
       </svg>
     </div>
-    <h2 id="giftTitle" tabindex="-1">扫码送祝福</h2>
-    <section id="scanPanel">
-      <img src="wish-demo.svg" alt="万愿生辉演示二维码">
-      <p>演示二维码 · 暂未开放祝福提交</p>
-    </section>
-    <section id="giftRead" hidden>
+    <h2 id="giftTitle" tabindex="-1">万愿生辉</h2>
+    <section id="giftRead">
       <article>
         <strong id="readTo"></strong>
         <p id="readMessage"></p>

@@ -1,7 +1,7 @@
 #giftCard {
   width:min(550px,calc(100% - 28px));
   max-width:none;
-  max-height:calc(100dvh - 32px);
+  max-height:calc(100dvh - var(--dialog-bottom) - 32px);
   padding:23px 36px 30px;
   background:var(--wg-gift-bg);
   border:1px solid var(--wg-gift-border);
@@ -13,7 +13,7 @@
   scrollbar-color:var(--wg-gift-scroll-thumb) var(--wg-gift-scroll-track);
   overflow-wrap:anywhere;
 }
-#giftCard::backdrop {background:var(--wg-gift-backdrop);backdrop-filter:blur(2px)}
+body:has(#giftCard[open])::after {background:var(--wg-gift-backdrop);backdrop-filter:blur(2px)}
 #giftClose {position:absolute;right:19px;top:19px;width:34px;height:34px;background:transparent;box-shadow:none}
 #giftClose:hover {background:var(--wg-ui-sheen)}
 .gift-crest {display:flex;align-items:center;justify-content:center;color:var(--gold)}
@@ -23,14 +23,11 @@
 #giftTitle {outline:none;text-align:center;font:600 25px/1.45 var(--serif);color:var(--wg-gift-title);letter-spacing:.14em;margin:5px 0 20px;text-indent:.14em}
 #giftCard p {margin:9px 0;color:var(--wg-gift-text);font-size:13px}
 #giftCard p:empty {display:none}
-#scanPanel {text-align:center}
-#scanPanel img {display:block;margin:0 auto;width:min(100%, 296px, 48dvh);border-radius:8px}
-#scanPanel p {margin:18px 0 0;font-size:15px;letter-spacing:.08em}
 #giftRead article {border-block:var(--line);padding:21px 5px;font:18px/1.8 var(--serif);color:var(--gold)}
 #giftRead article p {font:inherit;color:var(--wg-gift-read-text);margin:14px 0;white-space:pre-wrap}
 #giftRead #readFrom {text-align:right;margin-bottom:0;color:var(--wg-gift-read-from)}
 @media(max-width:560px) {
-  #giftCard {padding:16px 21px 23px;max-height:calc(100dvh - 20px)}
+  #giftCard {padding:16px 21px 23px;max-height:calc(100dvh - var(--dialog-bottom) - 20px)}
   #giftTitle {font-size:22px;margin:3px 0 14px}
   #giftClose {right:13px;top:13px}
   .gift-crest svg {height:41px;width:132px}

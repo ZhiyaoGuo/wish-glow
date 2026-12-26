@@ -2,7 +2,7 @@
 :root{color-scheme:dark;--edge:clamp(20px,3.2vw,64px);--gold:var(--wg-ui-gold);--bar:clamp(60px,8.2vh,82px);--line:1px solid var(--wg-ui-line);--serif:Georgia,"Songti SC","STSong","SimSun",serif}
 body{margin:0;background:var(--wg-bg-deep);color:var(--wg-ui-text);font:14px/1.5 "Segoe UI","Microsoft YaHei",sans-serif;overflow:hidden;user-select:none;touch-action:manipulation}
 body,#stage,canvas,#prints{position:absolute;inset:0;width:100%;height:100%}
-body{height:100dvh}
+body{height:100dvh;--dialog-bottom:0px}
 #stage{overflow:hidden;touch-action:none}
 #snow,#prints,#wish{pointer-events:none}
 .symbols,[hidden]{display:none!important}
@@ -26,17 +26,11 @@ h1{font:600 24px var(--serif);letter-spacing:.21em;margin:0;color:var(--wg-gold-
 .motto:before,.motto:after{content:"";height:1px;width:52px;background:linear-gradient(90deg,transparent,var(--wg-ui-rule))}
 .motto:after{transform:scaleX(-1)}
 .info{font-size:14px;gap:20px}
-#count b{font:600 20px Georgia,serif;color:var(--gold);vertical-align:-1px}
-.info .row{gap:9px}
-.info .row:after{content:"";height:14px;border-left:var(--line);margin-left:11px}
 .info button{height:38px}
 /* 让工具栏上沿保持原来的取景边界，按钮移到水面下方。 */
 #toolbar{bottom:calc(clamp(14px,3vh,38px) + env(safe-area-inset-bottom));height:calc(50px + var(--bar));justify-content:flex-end}
 #middle{position:absolute;left:50%;transform:translateX(-50%)}
 #middle .pill{height:48px;padding:0 25px;font-size:15px;letter-spacing:.1em}
-#middle .gold{background:linear-gradient(115deg,var(--wg-ui-gold-button-from),var(--wg-ui-gold-button-to));color:var(--wg-ui-ink);font-weight:600;border-color:var(--wg-ui-gold-button-border);box-shadow:0 3px 24px var(--wg-ui-gold-button-shadow);padding:0 29px}
-#middle .gold svg{color:var(--wg-ui-ink);width:22px;height:22px}
-#middle .gold:hover{box-shadow:0 0 32px var(--wg-ui-gold-button-hover)}
 #middle #viewer{padding:0 6px;gap:4px;font:16px Georgia,serif;letter-spacing:.12em}
 #viewer button{width:42px;height:42px}
 #next svg{transform:rotate(180deg)}
@@ -49,8 +43,10 @@ h1{font:600 24px var(--serif);letter-spacing:.21em;margin:0;color:var(--wg-gold-
 #prints img{display:block;width:100%;height:100%;object-fit:contain}
 #prints .lit{outline:2px solid var(--wg-gold-pale);box-shadow:0 0 20px 4px var(--wg-ui-photo-glow)}
 #notice{position:absolute;left:50%;top:14%;transform:translateX(-50%);background:var(--wg-ui-notice-bg);padding:10px 18px;border:var(--line);border-radius:22px;box-shadow:0 8px 28px var(--wg-ui-shadow-deep);width:max-content;max-width:90%;text-align:center;pointer-events:none}
-dialog{background:linear-gradient(135deg,var(--wg-ui-dialog-from),var(--wg-ui-dialog-to));border:var(--line);border-radius:22px;padding:30px;color:var(--wg-ui-text);width:min(90%,460px);max-height:90dvh;line-height:1.85;user-select:text}
-dialog::backdrop{background:var(--wg-ui-backdrop);backdrop-filter:blur(8px)}
+dialog{inset:0 0 var(--dialog-bottom);background:linear-gradient(135deg,var(--wg-ui-dialog-from),var(--wg-ui-dialog-to));border:var(--line);border-radius:22px;padding:30px;color:var(--wg-ui-text);width:min(90%,460px);max-height:calc(100dvh - var(--dialog-bottom) - 20px);line-height:1.85;user-select:text}
+/* 模态遮罩只压暗舞台和操作区，二维码保持清晰。 */
+dialog::backdrop{background:none}
+body:has(dialog[open])::after{content:"";position:absolute;inset:0;background:var(--wg-ui-backdrop);backdrop-filter:blur(8px);pointer-events:none;z-index:1}
 #helpDialog form{float:right}
 dialog h2{margin:0;color:var(--gold);font:24px/44px var(--serif);letter-spacing:.15em}
 dialog small{color:var(--wg-ui-text-muted)}
@@ -74,8 +70,7 @@ dialog small{color:var(--wg-ui-text-muted)}
   #toolbar{bottom:calc(14px + env(safe-area-inset-bottom))}
   .row{gap:8px}
   h1{font-size:20px}
-  .info .row:after{margin-left:2px}
-  .pill,#middle .pill,#middle .gold{padding:0 13px;height:42px;font-size:13px;gap:6px}
+  .pill,#middle .pill{padding:0 13px;height:42px;font-size:13px;gap:6px}
   #expand{height:40px;width:40px}
 }
 @media(max-width:800px){
@@ -87,7 +82,6 @@ dialog small{color:var(--wg-ui-text-muted)}
   :root{--edge:14px}
   h1{letter-spacing:.12em}
   .info{font-size:12px}
-  #count b{font-size:16px}
   #expand{position:absolute;bottom:calc(100% + 8px)}
   #actions{gap:6px}
   #actions .pill{padding:0 3vw;letter-spacing:.04em}
@@ -100,15 +94,52 @@ dialog small{color:var(--wg-ui-text-muted)}
   #notice{top:12%;font-size:12px}
 }
 @media(max-height:480px) and (min-width:561px){
-  #middle .pill,#middle .gold,.pill{font-size:12px;padding:0 10px;height:36px}
+  #middle .pill,.pill{font-size:12px;padding:0 10px;height:36px}
   #toolbar{bottom:2px}
   header{top:5px}
 }
 @media(max-width:360px){
   #actions .pill{padding:0 2vw}
-  #actions .pill:not(.gold) svg{display:none}
-  .info .row{gap:5px}
+  #actions .pill svg{display:none}
   #wish em:nth-of-type(-n+2){top:14%!important}
   #wish em:nth-of-type(n+3){top:59%!important}
+}
+/* 独立于场景的扫码浮卡。卡片宽度随大屏缩放，白色静区内不叠加纹饰。 */
+#qrCard{
+  --size:clamp(11px,min(.72vw,1.28vh),22px);
+  position:fixed;z-index:2;right:max(var(--edge),env(safe-area-inset-right));
+  bottom:calc(clamp(14px,3vh,38px) + var(--bar)/2 + 60px + env(safe-area-inset-bottom));
+  width:12em;padding:.85em .75em;
+  display:grid;justify-items:center;gap:.55em;text-align:center;
+  color:var(--wg-ui-text);font-size:var(--size);line-height:1.4;
+  background:linear-gradient(145deg,var(--wg-ui-sheen),transparent 54%),var(--wg-qr-panel);
+  border:1px solid var(--wg-gift-border);border-radius:1em;
+  box-shadow:0 .7em 2em var(--wg-ui-shadow-deep),inset 0 0 0 .25em var(--wg-gift-inset-outer),inset 0 0 0 calc(.25em + 1px) var(--wg-ui-line);
+  backdrop-filter:blur(14px)
+}
+#qrTitle{display:flex;align-items:center;gap:.52em;margin:0;font:600 1.2em/1.25 var(--serif);letter-spacing:.12em;color:var(--wg-gold-pale)}
+#qrTitle:before,#qrTitle:after{content:"";width:.32em;height:.32em;transform:rotate(45deg);border:1px solid var(--gold);background:var(--wg-ui-line)}
+.qr-square{
+  position:relative;width:100%;aspect-ratio:1;display:grid;place-items:center;border-radius:.36em;
+  background:var(--wg-qr-paper);color:var(--wg-qr-ink);box-shadow:0 0 0 2px var(--wg-gold-champagne)
+}
+.qr-square img{position:absolute;inset:0;width:100%;height:100%;padding:5%;object-fit:contain;image-rendering:pixelated}
+#qrPlaceholder{display:grid;justify-items:center;gap:.7em;font:600 1em var(--serif);letter-spacing:.08em}
+#qrPlaceholder svg{width:2.7em;height:2.7em;color:var(--wg-gold-deep);stroke-width:1.1}
+#qrCard p{margin:0;font-size:.9em;white-space:nowrap;letter-spacing:.01em}
+#count{display:block;width:100%;border-top:var(--line);padding-top:.38em;font-size:.92em;color:var(--wg-ui-text-soft);white-space:nowrap}
+#count b{font:600 1.55em Georgia,serif;color:var(--gold);vertical-align:-.04em;padding:0 .08em}
+@media(max-aspect-ratio:1/1),(max-width:660px){
+  #qrCard{
+    --size:11px;bottom:calc(78px + env(safe-area-inset-bottom));
+    width:auto;grid-template-columns:1fr 7em;align-items:center;gap:.3em .85em;padding:.72em
+  }
+  .qr-square{grid-area:1/2/4/3}
+  #qrTitle{gap:.38em}
+  #expand{bottom:auto}
+  body:has(#qrCard:not([hidden])){--dialog-bottom:calc(180px + env(safe-area-inset-bottom))}
+}
+@media(max-height:580px) and (orientation:landscape){
+  #qrCard{bottom:calc(65px + env(safe-area-inset-bottom));--size:10px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

@@ -8,6 +8,33 @@
   const guide = $('#helpDialog'), card = $('#giftCard');
   const modalOpen = () => guide.open || card.open;
   const stage=$('#stage'), actions=$('#actions');
+  const qrCard=$('#qrCard');
+  const specialScenes=new Set(['opening','lottery','closing','photo']);
+  let manualHide=false,specialDepth=0;
+  function updateQR(){
+    qrCard.hidden=manualHide||specialDepth>0;
+  }
+  window.WishGlowQR={
+    // 特殊演出结束或异常退出时恢复管理员原有选择，允许嵌套。
+    async during(name,play){
+      if(!specialScenes.has(name))return play();
+      specialDepth++;
+      updateQR();
+      try{return await play()}
+      finally{specialDepth--;updateQR()}
+    },
+    toggle(){manualHide=!manualHide;updateQR()}
+  };
+  // 只使用与手机页配套的本地成品码图，未配置或加载失败时保留文字占位。
+  const {mobileUrl,qrSrc}=qrCard.dataset;
+  if(/^https?:\/\//i.test(mobileUrl)&&URL.canParse(mobileUrl)&&qrSrc&&URL.canParse(qrSrc,document.baseURI)){
+    const code=new Image();
+    code.alt='扫码打开祝福提交页';
+    code.onload=()=>{
+      if(code.naturalWidth===code.naturalHeight)$('#qrPlaceholder').replaceWith(code);
+    };
+    if(new URL(qrSrc,document.baseURI).origin===location.origin)code.src=qrSrc;
+  }
   const notice = $('#notice');
   const theme = window.WishGlowTheme;
   let noticeTimer;
@@ -98,7 +125,6 @@
   $('#next').onclick=()=>show(selected+1);
   $('#prev').onclick=()=>show(selected-1);
   const wishesDialog=createWishDialog(card);
-  $('#scan').onclick=wishesDialog.scan;
   $('#review').onclick=()=>say('祝福回顾暂未开放');
   $('#lottery').onclick=()=>say('幸运抽奖暂未开放');
   $('#guide').onclick=()=>guide.showModal();
@@ -353,6 +379,10 @@
     }
   };
   document.addEventListener('keydown',ev=>{
+    if(ev.code==='KeyQ'&&ev.shiftKey&&!ev.ctrlKey&&!ev.altKey&&!ev.metaKey){
+      if(!ev.repeat)window.WishGlowQR.toggle();
+      return;
+    }
     if(modalOpen())return;
     if(ev.key==='Escape'){close();return}
     if(wish)return;
