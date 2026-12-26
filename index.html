@@ -58,7 +58,7 @@
   <div id="toolbar">
     <div id="middle" class="row">
       <div id="actions" class="row">
-        <button id="review" class="pill"><svg><use href="#history"/></svg>祝福回顾</button>
+        <button id="review" class="pill"><svg><use href="#history"/></svg><span>祝福回顾</span></button>
         <button id="lottery" class="pill"><svg><use href="#parcel"/></svg>幸运抽奖</button>
       </div>
       <button id="dismissWish" class="pill" hidden><svg><use href="#close"/></svg>收起祝福</button>
@@ -77,8 +77,21 @@
     <form method="dialog"><button class="circle" aria-label="关闭说明"><svg><use href="#close"/></svg></button></form>
     <h2 id="helpTitle">操作说明</h2>
     <p>移动鼠标挥动灯杖，用焰心对准暗灯，点击点亮。触屏可直接轻点灯笼。</p>
-    <p>左右拖动或按 ← / → 旋转祈愿树。点击树干查看年会祝福。</p>
+    <p>左右拖动或按 ← / → 旋转祈愿树。点击树干查看年会祝福。收到祝福后，点击任意灯笼或「祝福回顾」随机回看。</p>
     <p>按 Tab 选择按钮，按回车确认。按 Esc 关闭弹窗或收起祝福。</p>
+  </dialog>
+  <dialog id="mockDialog" aria-labelledby="mockTitle">
+    <form method="dialog"><button class="circle" aria-label="关闭测试面板"><svg><use href="#close"/></svg></button></form>
+    <h2 id="mockTitle">模拟送祝福</h2>
+    <p id="mockStatus"></p>
+    <div class="row">
+      <button class="pill" data-batch="1">1 人</button>
+      <button class="pill" data-batch="10">10 人</button>
+      <button class="pill" data-batch="100">100 人</button>
+      <button class="pill" data-batch="500">500 人</button>
+    </div>
+    <small>仅在本标签页模拟，刷新后继续播放。</small>
+    <button id="clearMock">清空本页模拟记录</button>
   </dialog>
   <dialog id="giftCard" aria-labelledby="giftTitle">
     <form method="dialog"><button id="giftClose" class="circle" aria-label="关闭窗口"><svg><use href="#close"/></svg></button></form>
@@ -119,6 +132,10 @@
   <script src="wish-wand.js"></script>
   <script src="tree.js"></script>
   <script src="gift.js"></script>
+  <script src="wish-paper.js"></script>
+  <script src="wish-dust.js"></script>
+  <script src="wish-inbox.js"></script>
+  <script src="wish-show.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

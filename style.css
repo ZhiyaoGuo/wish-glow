@@ -47,7 +47,10 @@ dialog{inset:0 0 var(--dialog-bottom);background:linear-gradient(135deg,var(--wg
 /* 模态遮罩只压暗舞台和操作区，二维码保持清晰。 */
 dialog::backdrop{background:none}
 body:has(dialog[open])::after{content:"";position:absolute;inset:0;background:var(--wg-ui-backdrop);backdrop-filter:blur(8px);pointer-events:none;z-index:1}
-#helpDialog form{float:right}
+#helpDialog form,#mockDialog form{float:right}
+#mockDialog .row{flex-wrap:wrap;gap:8px;margin:16px 0}
+#mockDialog .pill{padding:0 14px}
+#clearMock{margin-top:16px;color:var(--gold)}
 dialog h2{margin:0;color:var(--gold);font:24px/44px var(--serif);letter-spacing:.15em}
 dialog small{color:var(--wg-ui-text-muted)}
 #wish{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:3.5vh;padding-bottom:10vh;background:var(--wg-ui-wish-overlay);font-family:var(--serif);color:var(--wg-gold-pale);text-shadow:0 3px 12px var(--wg-ui-wish-deep-shadow),0 0 38px var(--wg-ui-wish-glow)}

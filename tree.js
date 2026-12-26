@@ -127,6 +127,23 @@ function winterTree(canvas) {
     wind.value.set(O.sway*sin(t*0.87),O.sway*cos(t*1.23));
     for(const {anchor,position} of mounts)sway(position,anchor.position);
   }
+  // 祝福笺化出的金粉与树冠共用星芒、柔光和透明度计算。
+  function particleFragment(halo,additive){
+    return `varying vec3 v;
+        uniform float softGlow;
+        varying float vAlpha;
+        void main(){
+          vec2 p = gl_PointCoord * 2. - 1.;
+          float r = length(p);
+          if(r>1.)discard;
+          ${halo ? `gl_FragColor=vec4(sqrt(v),pow(1.-r,3.)*${(O.hazeStrength*GL.strength).toFixed(4)});` : additive ? `float w = max(0.,1.-r*1.4);
+          float ray=pow(max(0.,1.-abs(p.x*p.y)*22.),5.) * pow(1.-r,2.);
+          float halo=softGlow*smoothstep(.66,1.4,v.r+v.g*.48)*smoothstep(.09,.33,r)*pow(1.-r,2.);
+          gl_FragColor=vec4(sqrt(max(v,0.))+0.12,(halo+0.37*ray+0.44*w*w+1.-smoothstep(0.08,0.24,r))*vAlpha);` :
+          `gl_FragColor=vec4(max(v,0.)*(1.-0.4*r),vAlpha);
+          #include <colorspace_fragment>`}
+        }`;
+  }
   function points(parent,data,kind) {
     const halo=kind==='haze';
     const gleam=parent===trunk&&(kind==='sparkle'||kind==='candle');
@@ -198,20 +215,7 @@ function winterTree(canvas) {
             vAlpha+=flash*.55;
           }`:''}
         }`,
-      fragmentShader:`varying vec3 v;
-        uniform float softGlow;
-        varying float vAlpha;
-        void main(){
-          vec2 p = gl_PointCoord * 2. - 1.;
-          float r = length(p);
-          if(r>1.)discard;
-          ${halo ? `gl_FragColor=vec4(sqrt(v),pow(1.-r,3.)*${(O.hazeStrength*GL.strength).toFixed(4)});` : layer.additive ? `float w = max(0.,1.-r*1.4);
-          float ray=pow(max(0.,1.-abs(p.x*p.y)*22.),5.) * pow(1.-r,2.);
-          float halo=softGlow*smoothstep(.66,1.4,v.r+v.g*.48)*smoothstep(.09,.33,r)*pow(1.-r,2.);
-          gl_FragColor=vec4(sqrt(max(v,0.))+0.12,(halo+0.37*ray+0.44*w*w+1.-smoothstep(0.08,0.24,r))*vAlpha);` :
-          `gl_FragColor=vec4(max(v,0.)*(1.-0.4*r),vAlpha);
-          #include <colorspace_fragment>`}
-        }`
+      fragmentShader:particleFragment(halo,layer.additive)
     });
     parent.add(new T.Points(geo,mat));
   }
@@ -589,5 +593,13 @@ function winterTree(canvas) {
   }
   // 聚合时相片不可见，图片就绪后预先上传纹理，避免首次展开时集中上传。
   const preparePhoto=texture=>renderer.initTexture(texture);
-  return {pose,draw,resize,scene,distance,mounts,overTrunk,preparePhoto,lanterns,shimmer};
+  const prepareOverlay=overlay=>renderer.compileAsync(overlay,camera,scene);
+  // 水面采样后再画祝福笺，避免纸面和文字映入湖中。
+  function drawOverlay(overlay) {
+    renderer.autoClear=false;
+    renderer.render(overlay,camera);
+    renderer.autoClear=true;
+  }
+  return {pose,draw,resize,scene,distance,mounts,overTrunk,preparePhoto,lanterns,shimmer,
+    prepareOverlay,drawOverlay,sparkFragment:particleFragment(false,true)};
 }

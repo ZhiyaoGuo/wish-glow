@@ -335,11 +335,11 @@ function createWishWand(canvas,lamps,shimmer,options,reduce) {
   function activate(lamp,x,y){
     if(!lamp)return false;
     const id=lamp.id;
-    if(effects.has(id)||lamp.state==='IGNITING')return true;
     const lit=lamp.target>0;
-    if(lit){
-      lamps.events.dispatchEvent(new CustomEvent('wishselect',{detail:lamp}));
-    }else{
+    // 有历史时由回顾接管点灯回应，避免改变常驻亮度。
+    if(!lamps.events.dispatchEvent(new CustomEvent('wishselect',{detail:lamp,cancelable:true})))return true;
+    if(effects.has(id)||lamp.state==='IGNITING')return true;
+    if(!lit){
       if(reduce.matches)lamps.light(id,0);
       else if(!lamps.ignite(id,options.arrival,options.lit-options.arrival))return false;
     }
@@ -403,5 +403,5 @@ function createWishWand(canvas,lamps,shimmer,options,reduce) {
     if(point)drawWand(time,amount,point.touch);
     ctx.restore();
   }
-  return {api,aim,activate,resize,draw,get radius(){return unit*options.senseRadius}};
+  return {api,aim,activate,resize,draw,glow,gleam,answer,get radius(){return unit*options.senseRadius}};
 }

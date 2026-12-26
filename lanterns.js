@@ -8,7 +8,8 @@ function createLanterns(T,trunk,camera,shape,geometry,sway,options) {
   const count=seats.length, art=createFestivalArt(T,trunk,options,count);
   const events=new EventTarget(), byId=new Map();
   const order=[...new Set([...options.lightOrder,...seats.map((_,i)=>i+1)])].filter(n=>n<=count);
-  const defaults=new Set(order.slice(0,Math.round(count*clamp(options.litRatio))));
+  const decorations=new Set(options.decorations.filter(n=>n<=count));
+  const defaults=new Set(order.filter(n=>decorations.has(n)).slice(0,Math.round(decorations.size*clamp(options.litRatio))));
   // 原挂点使用已有 anchor。附加节点通过相同的截面半径和风场在枝条下缘取点。
   function mount(key) {
     if(!Array.isArray(key))return shape.mounts[key];
@@ -27,8 +28,9 @@ function createLanterns(T,trunk,camera,shape,geometry,sway,options) {
       id:'fu-'+String(i+1).padStart(2,'0'),index:i,node:mount(key),
       radius:r*options.size,cord:l*options.cordScale,phase:i*2.39996,speed:1.14+.35*sin(13*i+.62),
       initial,state:initial?'LIT':'UNLIT',power:initial,from:initial,target:initial,elapsed:0,duration:0,
-      hovering:false,glimmer:0,kindling:false,wish:null,scale:1,offset:V(),
-      anchor:V(),home:V(),center:V(),world:V(),screen:new T.Vector2(),matrix:mat()
+      hovering:false,glimmer:0,kindling:false,occupied:decorations.has(i+1),scale:1,offset:V(),
+      anchor:V(),home:V(),center:V(),world:V(),screen:new T.Vector2(),matrix:mat(),
+      flight:null,settle:2
     };
     byId.set(lamp.id,lamp);
     return lamp;
@@ -36,22 +38,43 @@ function createLanterns(T,trunk,camera,shape,geometry,sway,options) {
   const decorate=createFestivalAccents(T,art,options,mount,follow);
   const vector=V(),temp=mat(),rotation=mat(),swing=mat();
   const screenPoint=V(), worldScale=V();
+  // 挂点随风更新。先在视口中求弧线，再按该帧深度反投影回树的局部坐标。
+  const endpoint=V(), projected=V(), inverse=mat();
+  function flyingRadius(l) {
+    const {x,y,lift,radius,progress:t}=l.flight;
+    const {fullWidth:w,fullHeight:h}=camera.view;
+    endpoint.copy(l.home).applyMatrix4(trunk.matrixWorld);
+    projected.copy(endpoint).project(camera);
+    const z=T.MathUtils.lerp(camera.position.z*.7,endpoint.z,t**4);
+    const factor=2/(camera.projectionMatrix.elements[5]*h*worldScale.x);
+    const endRadius=l.radius/(factor*(camera.position.z-endpoint.z));
+    const px=T.MathUtils.lerp(x,(1+projected.x)*w/2,t);
+    const py=T.MathUtils.lerp(y,(1-projected.y)*h/2,t)-4*lift*t*(1-t);
+    const depth=vector.set(0,0,z).project(camera).z;
+    l.center.set(2*px/w-1,1-2*py/h,depth).unproject(camera)
+      .applyMatrix4(inverse.copy(trunk.matrixWorld).invert());
+    return T.MathUtils.lerp(radius,endRadius,t)*factor*(camera.position.z-z);
+  }
   function place(l,time) {
     const {index:i,phase,speed,scale,cord}=l;
-    const r=l.radius*scale, a=phase+time*speed;
+    const a=phase+time*speed;
     const angle=t=>options.swing*(.71*sin(t)+.29*sin(t*.73+.32));
-    const x=.6*angle(a*.86+phase), z=angle(a);
+    const rock=l.settle<2 ? options.landingSwing*sin(l.settle*11)*Math.exp(-3*l.settle) : 0;
+    const x=.6*angle(a*.86+phase), z=angle(a)+rock;
     swing.makeRotationZ(z).multiply(rotation.makeRotationX(x));
     follow(l.node,l.anchor);
     // 默认位置一直随风更新，飞出预览的偏移与缩放不覆盖原挂点。
     l.home.set(0,-cord-l.radius*1.055,0).applyMatrix4(swing).add(l.anchor);
     l.center.copy(l.home).add(l.offset);
+    const r=l.flight?flyingRadius(l):l.radius*scale;
     l.matrix.copy(swing).multiply(rotation.makeRotationY(phase+.09*sin(a*.66)));
     l.matrix.scale(vector.setScalar(r)).setPosition(l.center);
+    // 空位继续投影以供选座，灯身、绳和流苏一并移出视锥。
+    if(!l.occupied&&!l.flight)l.matrix.makeTranslation(0,-100,0);
     art.shade.setMatrixAt(i,l.matrix);
     art.trim.setMatrixAt(i,l.matrix);
     art.aura.setMatrixAt(i,l.matrix);
-    const detached=scale!==1||l.offset.lengthSq()>0;
+    const detached=!l.occupied||l.flight||scale!==1||l.offset.lengthSq()>0;
     temp.copy(swing).setPosition(l.anchor);
     if(detached)temp.makeTranslation(0,-100,0);
     else temp.multiply(rotation.makeTranslation(0,.02,0)).scale(vector.set(1,cord+.02,1));
@@ -60,7 +83,7 @@ function createLanterns(T,trunk,camera,shape,geometry,sway,options) {
     vector.set(0,-1.09,0).applyMatrix4(l.matrix);
     const lag=a-options.lag*speed;
     const kick=l.kindling&&l.elapsed>0 ? .21*sin(l.elapsed*18)*Math.exp(-4.8*l.elapsed) : 0;
-    temp.makeRotationZ(angle(lag)*1.68+kick).multiply(rotation.makeRotationX(.94*angle(lag*.86+phase)));
+    temp.makeRotationZ(angle(lag)*1.68+kick+rock).multiply(rotation.makeRotationX(.94*angle(lag*.86+phase)));
     temp.setPosition(vector).scale(vector.setScalar(r));
     art.fringe.setMatrixAt(i,temp);
     l.world.copy(l.center).applyMatrix4(trunk.matrixWorld);
@@ -75,7 +98,7 @@ function createLanterns(T,trunk,camera,shape,geometry,sway,options) {
     return {id:l.id,state:l.state,brightness:l.power,target:l.target,hovering:l.hovering,
       center:l.center.clone(),world:l.world.clone(),screen:l.screen.clone(),radiusPx:l.pixels,
       home:l.home.clone(),anchor:l.anchor.clone(),branchId:l.node.branch.id,t:l.node.t,
-      direction:l.node.direction.clone(),wish:l.wish};
+      direction:l.node.direction.clone(),occupied:l.occupied};
   }
   function setState(l,state){
     if(l.state===state)return;
@@ -111,11 +134,12 @@ function createLanterns(T,trunk,camera,shape,geometry,sway,options) {
   const proxy=new T.Mesh(art.shade.geometry,art.shade.material),hits=[];
   const blocked=lanternOcclusion(T,[geometry.bark,geometry.leaves],sway);
   let interactive=false;
-  function hit(x,y) {
-    if(!interactive||!Number.isFinite(x)||!Number.isFinite(y))return null;
+  function hit(x,y,review=false) {
+    if((!interactive&&!review)||!Number.isFinite(x)||!Number.isFinite(y))return null;
     const {fullWidth:w,fullHeight:h}=camera.view;
     let nearest=Infinity,found=null;
     for(const l of lights){
+      if(!l.occupied||l.flight||l.scale!==1)continue;
       if(Math.abs(l.screen.x-x)>l.pixels*1.25||Math.abs(l.screen.y-y)>l.pixels)continue;
       pointer.set(2*x/w-1,1-2*y/h);
       raycaster.setFromCamera(pointer,camera);
@@ -134,7 +158,7 @@ function createLanterns(T,trunk,camera,shape,geometry,sway,options) {
     if(direct||!interactive||padding<=0)return direct;
     let nearest=padding,found=null;
     for(const l of lights){
-      if(darkOnly&&l.target>0)continue;
+      if(!l.occupied||l.flight||darkOnly&&l.target>0)continue;
       const distance=Math.hypot(l.screen.x-x,(l.screen.y-y)*1.2)-l.pixels;
       if(distance<nearest&&hit(l.screen.x,l.screen.y)===l){nearest=distance;found=l}
     }
@@ -146,6 +170,7 @@ function createLanterns(T,trunk,camera,shape,geometry,sway,options) {
     worldScale.setFromMatrixScale(trunk.matrixWorld);
     for(const l of lights){
       l.elapsed=reduced?l.duration:l.elapsed+dt;
+      l.settle=reduced?2:Math.min(2,l.settle+dt);
       if(reduced||l.elapsed>.8)l.kindling=false;
       place(l,time);
     }
@@ -157,15 +182,18 @@ function createLanterns(T,trunk,camera,shape,geometry,sway,options) {
     return snapshot(hovered);
   }
   // 选中、飞出或归位由调用方逐帧传入相对当前挂点的树局部变换。
-  function setPose(id,{offset={x:0,y:0,z:0},scale=1}={}){
+  function setPose(id,{offset={x:0,y:0,z:0},scale=1,flight=null}={}){
     const l=byId.get(id);
     if(!l||!offset||![offset.x,offset.y,offset.z,scale].every(Number.isFinite)||scale<=0)return false;
+    if(flight&&(![flight.x,flight.y,flight.radius,flight.lift,flight.progress].every(Number.isFinite)||
+      flight.radius<=0||flight.progress<0||flight.progress>1))return false;
     l.scale=scale;
+    l.flight=flight;
     l.offset.copy(offset);
     return true;
   }
   const api={
-    events,list:()=>lights.map(snapshot),get:id=>snapshot(byId.get(id)),
+    events,list:()=>lights.filter(l=>l.occupied||l.flight).map(snapshot),get:id=>snapshot(byId.get(id)),
     hitTest:(x,y,padding=0)=>snapshot(sense(x,y,padding)),
     ignite(id,delay,seconds){
       const l=byId.get(id);
@@ -177,13 +205,22 @@ function createLanterns(T,trunk,camera,shape,geometry,sway,options) {
     lightAll:seconds=>lights.forEach(l=>transition(l,1,seconds)),
     extinguishAll:seconds=>lights.forEach(l=>transition(l,0,seconds)),
     reset:seconds=>lights.forEach(l=>{setPose(l.id);transition(l,l.initial,seconds)}),
-    bindWish(id,data){const l=byId.get(id);if(!l)return false;l.wish=data;return true},
-    setPose,returnHome:id=>setPose(id)
+    setPose,returnHome(id,swing=false){
+      if(!setPose(id))return false;
+      if(swing)byId.get(id).settle=0;
+      return true;
+    }
   };
   function setGlow(gain){
     art.aura.material.uniforms.intensity.value=options.halo*(1+gain);
   }
-  return {update,api,setGlow};
+  // 挂点只记录占用状态，历史祝福由收件箱管理。
+  function occupy(id){
+    const l=byId.get(id);
+    l.occupied=true;
+  }
+  return {update,api,setGlow,occupy,slots:()=>lights.map(snapshot),
+    reviewAt:(x,y)=>hit(x,y,true)?.id};
 }
 
 // 顺着已有索引分块。相邻面大多在同一树枝上，先排除射线没有碰到的块。
