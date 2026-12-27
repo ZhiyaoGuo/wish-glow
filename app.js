@@ -27,10 +27,15 @@
     },
     toggle(){manualHide=!manualHide;updateQR()}
   };
-  // 只使用与手机页配套的本地成品码图，未配置或加载失败时保留文字占位。
-  const {mobileUrl,qrSrc}=qrCard.dataset;
-  if(/^https?:\/\//i.test(mobileUrl)&&URL.canParse(mobileUrl)&&qrSrc&&URL.canParse(qrSrc,document.baseURI)){
+  // 联网标识由本机服务注入。静态页面仍使用单机收件箱及原有占位。
+  const live=document.documentElement.dataset.event;
+  const {mobileUrl}=qrCard.dataset;
+  const qrSrc=live?'/api/qr.svg':qrCard.dataset.qrSrc;
+  if(live&&document.documentElement.dataset.localOnly){
+    $('#qrPlaceholder').textContent='仅本机测试';
+  }else if(live||(/^https?:\/\//i.test(mobileUrl)&&URL.canParse(mobileUrl)&&qrSrc&&URL.canParse(qrSrc,document.baseURI))){
     const code=new Image();
+    if(live)code.style.padding='0';
     code.alt='扫码打开祝福提交页';
     code.onload=()=>{
       if(code.naturalWidth===code.naturalHeight)$('#qrPlaceholder').replaceWith(code);
@@ -63,7 +68,8 @@
   window.WishGlowWand=wand.api;
   let storage;
   try{storage=window.sessionStorage}catch{}
-  const inbox=createWishInbox(n=>$('#count b').textContent=n,storage);
+  const onCount=n=>$('#count b').textContent=n;
+  const inbox=live?createLiveInbox(live,onCount,storage,say):createWishInbox(onCount,storage);
   const wishShow=createWishShow(tree,wand,$('#snow'),inbox,reduce,theme.blessing);
   const showControl=createStageShow(tree,reduce,say);
   let w,h,cy,u,span,top,bottom,mobile;
@@ -139,6 +145,8 @@
   $('#prev').onclick=()=>show(selected-1);
   function review(source){
     if(showControl.busy){say('演出结束后可回顾祝福');return}
+    if(inbox.paused){say('祝福展示已暂停');return}
+    if(inbox.visible===0){say('暂无可回顾的祝福');return}
     if(!inbox.count){say('还没有收到祝福');return}
     if(wishShow.review(source)&&wishShow.active){
       $('#review span').textContent='本组后回顾';
@@ -150,6 +158,13 @@
     review(event.detail.id);
   });
   $('#review').onclick=()=>review();
+  inbox.connect?.(wishShow,()=>{
+    if(!wishShow.reviewing){
+      $('#review span').textContent='祝福回顾';
+      $('#review').disabled=false;
+      refresh();
+    }
+  });
   for(const button of mock.querySelectorAll('[data-batch]')){
     button.onclick=()=>{
       inbox.simulate(Number(button.dataset.batch));
@@ -431,11 +446,11 @@
       if(!ev.repeat)window.WishGlowQR.toggle();
       return;
     }
-    if(ev.code==='KeyB'&&ev.shiftKey&&!ev.ctrlKey&&!ev.altKey&&!ev.metaKey){
+    if(!live&&ev.code==='KeyB'&&ev.shiftKey&&!ev.ctrlKey&&!ev.altKey&&!ev.metaKey){
       if(!ev.repeat)inbox.simulate();
       return;
     }
-    if(ev.code==='KeyT'&&ev.shiftKey&&!ev.ctrlKey&&!ev.altKey&&!ev.metaKey){
+    if(!live&&ev.code==='KeyT'&&ev.shiftKey&&!ev.ctrlKey&&!ev.altKey&&!ev.metaKey){
       if(!ev.repeat&&!modalOpen()){
         $('#mockStatus').textContent='已收到 '+inbox.count+' 份 · 已归树 '+(inbox.count-inbox.pending)+' 份 · 剩余 '+inbox.pending+' 份';
         mock.showModal();

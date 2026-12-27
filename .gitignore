@@ -9,6 +9,15 @@ desktop.ini
 __pycache__/
 node_modules/
 
+# 联网活动、头像、备份与运行凭据
+/data/
+/backups/
+*.sqlite*
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+
 # 本地配置、凭据和浏览器状态
 .env
 .env.*

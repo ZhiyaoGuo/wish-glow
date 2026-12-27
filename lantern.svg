@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320">
+ <defs>
+  <radialGradient id="silk" cx=".45" cy=".42" r=".58">
+   <stop stop-color="#ffca66"/><stop offset=".35" stop-color="#ff6431"/>
+   <stop offset=".72" stop-color="#e5231e"/><stop offset="1" stop-color="#810815"/>
+  </radialGradient>
+  <linearGradient id="foil">
+   <stop stop-color="#9b4818"/><stop offset=".3" stop-color="#ffd375"/>
+   <stop offset=".49" stop-color="#fff4b1"/><stop offset=".7" stop-color="#f3ac4b"/><stop offset="1" stop-color="#aa5019"/>
+  </linearGradient>
+  <radialGradient id="fire">
+   <stop stop-color="#ff9d22" stop-opacity=".81"/><stop offset="1" stop-color="#ff4810" stop-opacity="0"/>
+  </radialGradient>
+ </defs>
+ <circle cx="160" cy="143" r="143" fill="url(#fire)"/>
+ <g stroke="url(#foil)" fill="none" stroke-width="3">
+  <path d="M159 70V30q1-14 9-7t-6 12m-4-2q-16-6-9-12t12 9M160 225v32"/>
+  <ellipse cx="160" cy="144" rx="112" ry="79" fill="url(#silk)"/>
+  <g stroke-opacity=".65" stroke-width="2">
+   <ellipse cx="160" cy="144" rx="87" ry="79"/>
+   <ellipse cx="160" cy="144" rx="52" ry="79"/>
+   <ellipse cx="160" cy="144" rx="19" ry="79"/>
+   <path d="M60 108Q160 68 260 108M60 180Q160 220 260 180"/>
+  </g>
+  <path fill="#ab1911" d="M119 59q41-9 82 0v14q-41-5-82 0zm0 156q41 5 82 0v14q-41 7-82 0Z"/>
+  <path stroke-width="5" d="M117 70q43-6 86 0M117 218q43 6 86 0"/>
+  <circle cx="160" cy="241" r="7" fill="#de2b15"/>
+  <path fill="#d12b18" d="m154 257-5 46h22l-5-46z"/>
+  <path d="M160 260v49"/>
+ </g>
+ <g transform="translate(160 144)">
+  <rect x="-34" y="-34" width="68" height="68" rx="6" transform="rotate(45)" fill="#c42316" stroke="url(#foil)" stroke-width="3"/>
+  <text fill="#ffdf84" font-size="50" font-weight="bold" text-anchor="middle" y="17" font-family="KaiTi,SimSun,serif">福</text>
+ </g>
+</svg>

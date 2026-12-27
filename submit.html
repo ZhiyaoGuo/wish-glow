@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN" data-event="">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#30080e">
+  <title>万愿生辉 · 送祝福</title>
+  <link rel="icon" href="lantern.svg">
+  <link rel="stylesheet" href="submit.css">
+  <script src="submit.js" defer></script>
+</head>
+<body>
+  <div class="sky" aria-hidden="true"><i></i><i></i></div>
+  <main>
+    <header>
+      <h1>万愿生辉</h1>
+      <p>为公司送上新年祝福</p>
+    </header>
+    <form id="wishForm">
+      <div class="portrait">
+        <label for="photo">
+          <img id="preview" alt="新春头像" src="lantern.svg">
+          <span aria-hidden="true">+</span>
+          <input id="photo" type="file" accept="image/jpeg,image/png,image/webp">
+        </label>
+        <button id="choose" type="button">上传头像<small>（选填）</small></button>
+        <button id="resetPhoto" type="button" hidden>恢复默认头像</button>
+      </div>
+      <label for="employee">工号</label>
+      <input required id="employee" maxlength="32" autocomplete="off" placeholder="仅用于去重，不会公开" autocapitalize="characters">
+      <label for="name">姓名</label>
+      <input required id="name" autocomplete="name" placeholder="请输入你的姓名" maxlength="40">
+      <label for="message">新年祝福 <output id="length">0 / 60</output></label>
+      <textarea required id="message" rows="3" placeholder="写下你对公司的新年祝福…"></textarea>
+      <div class="quick" aria-label="快捷祝福">
+        <button type="button" data-text="祝公司新岁展宏图，事业蒸蒸日上，再创辉煌！">大展宏图</button>
+        <button type="button" data-text="愿我们新的一年同心同行，携手点亮更美好的未来！">同心同行</button>
+        <button type="button" data-text="祝公司年年兴旺，祝每一位伙伴岁岁平安，万事胜意！">万事胜意</button>
+      </div>
+      <p class="privacy">姓名、头像及祝福可能在年会大屏公开展示</p>
+      <button class="send" id="send">
+        <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24"><path d="M2 10 22 2l-8 20-4-8Zm8 4L22 2"/></svg>发送祝福
+      </button>
+      <p id="error" role="alert"></p>
+    </form>
+    <section hidden id="success" aria-live="polite">
+      <img src="lantern.svg" alt="已点亮的福灯">
+      <h2 tabindex="-1">你的祝福已化作一盏灯</h2>
+      <p>即将点亮年会大屏</p>
+      <strong>已获得抽奖资格</strong>
+      <p>祝你新年好运！</p>
+    </section>
+    <footer><span id="mode" hidden>彩排体验 · </span>每人限送一份祝福</footer>
+  </main>
+</body>
+</html>

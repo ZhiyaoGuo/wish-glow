@@ -9,12 +9,15 @@ function createWishShow(tree,wand,canvas,inbox,reduce,style) {
   const end=landAt+style.landing;
   let items=[],view,clock=0,quiet=false,reviewing=false,request=null;
   const order=new Set(lamps.list().map(l=>l.id));
-  for(const id of inbox.restored){
-    if(!lamps.get(id))continue;
-    tree.lanterns.occupy(id);
-    lamps.light(id,0);
-    order.delete(id);order.add(id);
+  function restore(seats){
+    for(const id of seats){
+      if(!lamps.get(id))continue;
+      tree.lanterns.occupy(id);
+      lamps.light(id,0);
+      order.delete(id);order.add(id);
+    }
   }
+  restore(inbox.restored);
   // 材质、纹理和顶点缓冲按并排槽位复用，数量不随收件数增长。
   const pool=[createWishDust(tree,style)];
   pool[0].prepare(inbox.preview());
@@ -89,6 +92,7 @@ function createWishShow(tree,wand,canvas,inbox,reduce,style) {
     if(!request&&!seats.length)return;
     if(!request&&seats.length===2)seats.pop();
     const briefs=request?[inbox.random()]:inbox.batch(seats.length);
+    if(!briefs[0])return;
     const places=layout(briefs.length);
     reviewing=!!request;
     quiet=reduce.matches;
@@ -100,11 +104,27 @@ function createWishShow(tree,wand,canvas,inbox,reduce,style) {
       seats.sort((a,b)=>Number(a.occupied)-Number(b.occupied)||distance(a)-distance(b));
       const seat=seats.shift();
       const dust=pool[i]??=createWishDust(tree,style,1080);
-      dust.prepare(brief);
-      return {brief,id:seat?.id,source:request?.source,place,dust,trail:[],age:0,
+      if(reviewing||!brief.completeOnly)dust.prepare(brief);
+      return {brief,id:seat?.id,original:seat?.target,source:request?.source,place,dust,trail:[],age:0,
         delay:i*group.stagger,retiring:seat?.occupied,landed:false};
     });
+    if(!reviewing){
+      for(const item of items)if(item.brief.completeOnly)land(item);
+      items=items.filter(item=>!item.landed);
+    }
     request=null;
+  }
+  // 撤下正在展示的单条祝福，释放临时飞行姿态，不打断同组其他人。
+  function remove(id){
+    if(!inbox.visible)request=null;
+    const item=items.find(row=>row.brief.id===id);
+    if(!item)return;
+    if(reviewing){closeReview();return}
+    if(!item.landed){
+      lamps.returnHome(item.id);
+      lamps.setBrightness(item.id,item.original,0);
+    }
+    items=items.filter(row=>row!==item);
   }
   function land(item){
     const {id,brief}=item;
@@ -116,6 +136,7 @@ function createWishShow(tree,wand,canvas,inbox,reduce,style) {
     item.landed=true;
   }
   function step(dt,ready,paused){
+    if(inbox.paused)return;
     if(!items.length&&ready&&(request||inbox.pending))start();
     if(!items.length||paused)return;
     clock+=dt;
@@ -268,7 +289,7 @@ function createWishShow(tree,wand,canvas,inbox,reduce,style) {
   }
 
   function effects(){
-    if(quiet||!items.length)return;
+    if(inbox.paused||quiet||!items.length)return;
     const {w,h,right,bottom}=view;
     ctx.save();
     ctx.beginPath();ctx.rect(0,0,w,h);
@@ -277,17 +298,18 @@ function createWishShow(tree,wand,canvas,inbox,reduce,style) {
     ctx.restore();
   }
   function overlay(){
+    if(inbox.paused)return;
     for(const {age,dust,place} of items){
       if(age<style.star||age>=flyAt)continue;
       dust.draw(place,quiet?1:ease((age-style.star)/style.unfold),clamp((age-foldAt)/style.dissolve),age);
     }
   }
   return {
-    resize,step,effects,overlay,review,closeReview,covers,
+    resize,step,effects,overlay,review,closeReview,covers,restore,remove,
     get active(){return !!items.length},
     get reviewing(){return reviewing},
     get dim(){
-      if(!items.length)return 0;
+      if(inbox.paused||!items.length)return 0;
       if(quiet)return style.dim;
       if(reviewing)return style.dim*ease((items[0].age-style.star)/style.unfold);
       return style.dim*ease(clock/style.star)*(1-ease((items[0].age-flyAt)/style.flight)**2);

@@ -35,14 +35,14 @@
   };
 
   const theme = {
-    version: '0.7',
+    version: '0.8',
     show: {
       seconds:{dim:1.25,grow:6,bloom:4,energy:2.6,scatter:2.8,orbit:2,logo:2.6,shine:1.1,gather:3.4,restore:1.1},
       orbit:{width:7.55,height:2.75,depth:4.2,speed:.18,radius:.195},
       mark:{width:9.6,height:5.1,resolution:640},
       shells:{launch:1.12,drag:1.32,gravity:.185,capacity:24000}
     },
-    name: '视觉动画系统升级',
+    name: '多人实时祝福系统',
     background,
     gold,
     red,

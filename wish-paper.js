@@ -165,8 +165,26 @@ function drawWishPaper(canvas,brief,style) {
   c.fillStyle=style.seal;c.font='bold 42px STKaiti,KaiTi,SimSun,serif';
   c.fillText(name,450,272,175);
   c.font='bold 50px STKaiti,KaiTi,SimSun,serif';c.fillStyle=style.ink;
-  const lines=message.split('\n');
-  lines.forEach((line,i)=>c.fillText(line,450,383+(i-(lines.length-1)/2)*73,702));
+  let lines=message.split('\n');
+  if(lines.length>2||lines.some(line=>Array.from(line).length>15)){
+    const chars=Array.from(message.replace(/\s+/g,' '));
+    lines=[];
+    // 优先在标点后换行，最多四行。给最后一行的朱印留出空间。
+    const stop=/[，。！？、：；,.!?]/;
+    while(chars.length){
+      const rows=Math.ceil(chars.length/15);
+      let width=Math.ceil(chars.length/rows);
+      if(rows>1){
+        const lo=Math.max(6,chars.length-15*(rows-1));
+        for(let i=lo;i<=15;i++)if(stop.test(chars[i-1])){width=i;break}
+        if(stop.test(chars[width])&&width<16)width++;
+      }
+      lines.push(chars.splice(0,width).join(''));
+    }
+  }
+  const dense=lines.length>2;
+  if(dense)c.font='bold 39px STKaiti,KaiTi,SimSun,serif';
+  lines.forEach((line,i)=>c.fillText(line,450,(dense?396:383)+(i-(lines.length-1)/2)*(dense?48:73),dense?534:702));
   // 朱文印
   c.save();c.translate(755,490);c.rotate(-.08);
   c.strokeStyle=style.seal;c.lineWidth=3;c.strokeRect(-33,-33,66,66);

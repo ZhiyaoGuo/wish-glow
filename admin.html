@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#26050b">
+  <title>万愿生辉 · 活动管理</title>
+  <link rel="icon" href="lantern.svg">
+  <link rel="stylesheet" href="admin.css">
+  <script src="admin.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <img src="lantern.svg" width="68" height="68" alt="">
+      <h1>万愿生辉 <span>活动管理</span></h1>
+      <button hidden id="logout">退出</button>
+    </header>
+    <form id="login">
+      <h2>管理员登录</h2>
+      <label for="password">请输入服务器启动时设置或生成的管理口令</label>
+      <input id="password" required type="password" autocomplete="current-password">
+      <button>进入后台</button>
+    </form>
+    <p id="notice" role="status"></p>
+    <section hidden id="dashboard">
+      <div class="bar">
+        <strong id="mode"></strong>
+        <span id="status"></span>
+        <button id="pause"></button>
+        <button id="backup">备份数据库</button>
+        <button id="reload">刷新</button>
+      </div>
+      <p id="saved" role="status"></p>
+      <div id="numbers"></div>
+      <h2>祝福列表</h2>
+      <p>新祝福排在前面。紧急隐藏会立即撤下祝福并移出回顾，保留员工的抽奖资格。</p>
+      <div id="list"></div>
+    </section>
+  </main>
+</body>
+</html>
