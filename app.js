@@ -65,6 +65,7 @@
   try{storage=window.sessionStorage}catch{}
   const inbox=createWishInbox(n=>$('#count b').textContent=n,storage);
   const wishShow=createWishShow(tree,wand,$('#snow'),inbox,reduce,theme.blessing);
+  const showControl=createStageShow(tree,reduce,say);
   let w,h,cy,u,span,top,bottom,mobile;
   function layoutWish(){
     wishShow.resize(w,h,cy,top,bottom,qrCard.getBoundingClientRect());
@@ -137,6 +138,7 @@
   $('#next').onclick=()=>show(selected+1);
   $('#prev').onclick=()=>show(selected-1);
   function review(source){
+    if(showControl.busy){say('演出结束后可回顾祝福');return}
     if(!inbox.count){say('还没有收到祝福');return}
     if(wishShow.review(source)&&wishShow.active){
       $('#review span').textContent='本组后回顾';
@@ -354,7 +356,8 @@
   function overTrunk(x,y){
     return tree.overTrunk((x-w/2)/(u*viewZoom),(cy-y)/(u*viewZoom));
   }
-  const treeView=()=>!wish&&!rings&&!expansion&&!modalOpen()&&selected<0&&!wishShow.active;
+  const available=()=>!wish&&!rings&&!expansion&&!modalOpen()&&selected<0&&!wishShow.active;
+  const treeView=()=>available()&&!showControl.busy;
   // 多人播放期间只接收可见挂灯的回顾请求，等本批落位后再展开。
   stage.addEventListener('click',ev=>{
     if(!wishShow.active||wishShow.reviewing||wishShow.covers(ev.clientX,ev.clientY))return;
@@ -375,7 +378,7 @@
     if(ev.isPrimary&&ev.pointerType!=='touch')track(ev);
   });
   stage.addEventListener('pointerdown',ev=>{
-    if(!ev.isPrimary||ev.button!==0||selected>=0||wish||wishShow.active||ev.target.closest('button'))return;
+    if(!ev.isPrimary||ev.button!==0||selected>=0||wish||wishShow.active||showControl.running||ev.target.closest('button'))return;
     track(ev);
     dragging={id:ev.pointerId,x:ev.clientX,y:ev.clientY,lastX:ev.clientX,
       threshold:tip?.touch?9:5,moved:false,lamp:lampAt()?.id};
@@ -400,7 +403,7 @@
   stage.onlostpointercapture=ev=>{if(dragging?.id===ev.pointerId)cancelPointer()};
   window.addEventListener('blur',cancelPointer);
   stage.onpointerup=ev=>{
-    if(wishShow.active)return;
+    if(wishShow.active||showControl.running)return;
     if(!ev.isPrimary||ev.button!==0||dragging&&dragging.id!==ev.pointerId)return;
     const press=dragging;
     track(ev);
@@ -420,6 +423,10 @@
     }
   };
   document.addEventListener('keydown',ev=>{
+    if(ev.code==='KeyV'&&ev.shiftKey&&!ev.ctrlKey&&!ev.altKey&&!ev.metaKey){
+      if(!ev.repeat&&!modalOpen())showControl.toggle();
+      return;
+    }
     if(ev.code==='KeyQ'&&ev.shiftKey&&!ev.ctrlKey&&!ev.altKey&&!ev.metaKey){
       if(!ev.repeat)window.WishGlowQR.toggle();
       return;
@@ -436,6 +443,8 @@
       return;
     }
     if(ev.key==='Escape'&&wishShow.reviewing&&!modalOpen()){close();return}
+    if(ev.key==='Escape'&&showControl.busy&&!modalOpen()){showControl.stop();return}
+    if(showControl.running)return;
     if(wishShow.active||modalOpen())return;
     if(ev.key==='Escape'){close();return}
     if(wish)return;
@@ -457,6 +466,7 @@
     last=now;
     const moving=photos.some(p=>p.zoom>0);
     const reviewing=wishShow.reviewing,playing=wishShow.active;
+    showControl.step(dt,available()&&!dragging&&!moving);
     wishShow.step(dt,treeView()&&!dragging&&!moving,modalOpen());
     if(!playing&&wishShow.active)notice.hidden=true;
     if(!reviewing&&wishShow.reviewing){
@@ -465,9 +475,9 @@
       refresh();
       $('#dismissWish').focus({preventScroll:true});
     }
-    if(!reduce.matches) {
+    if(!reduce.matches&&!showControl.paused) {
       time+=dt;
-      if(night.effects.autoCamera&&now>=idleAt&&!dragging&&!moving&&!modalOpen()&&!wish&&!wishShow.active&&
+      if(night.effects.autoCamera&&!showControl.running&&now>=idleAt&&!dragging&&!moving&&!modalOpen()&&!wish&&!wishShow.active&&
         selected<0&&keyFocus<0&&highlight<0) {
         cameraTime+=dt;
         yaw+=dt*theme.animation.speed*theme.animation.rotation*mix(.071*theme.tree.spinSpeed*theme.night.camera.orbit,.041,expansion);
@@ -485,16 +495,17 @@
     const sense=visible&&!dragging?.moved;
     const near=tree.lanterns.update(time*theme.animation.speed,dt,reduce.matches,sense,
       aim,aim?wand.radius:0);
-    stage.style.cursor=wishShow.active?'default':visible&&tip&&!tip.touch?'none':dragging?'grabbing':
+    stage.style.cursor=wishShow.active||showControl.running?'default':visible&&tip&&!tip.touch?'none':dragging?'grabbing':
       wish||selected>=0||hover&&overTrunk(hover.x,hover.y)?'pointer':'grab';
     photos.forEach((p,i)=>place(p,i,dt,e));
     shade.material.opacity=max(wishShow.dim,0.27*max(0,...photos.map(p=>ease(p.zoom))));
     shade.visible=shade.material.opacity>0;
-    night.draw(time,reduce.matches?0:dt,moving?0.12:1,1-e,viewZoom);
+    night.draw(time,reduce.matches||showControl.paused?0:dt,moving?0.12:1,1-e,viewZoom);
     wand.draw(time,dt,visible,near);
+    if(showControl.blooming&&!reduce.matches)tree.lanterns.waves(wand);
     wishShow.effects();
     tree.draw(time,yaw,e,wish);
-    night.reflect(now,time,e,viewZoom);
+    night.reflect(now,time,max(e,tree.performance.pose.scatter),viewZoom);
     wishShow.overlay();
     requestAnimationFrame(frame);
   }

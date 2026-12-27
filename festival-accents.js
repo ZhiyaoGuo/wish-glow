@@ -129,12 +129,15 @@ function createFestivalAccents(T,art,options,mount,follow) {
   }
   ribbons();tag();knot();plum();
   const matrix=new T.Matrix4(),tilt=new T.Matrix4(),point=v();
-  return time=>{
+  return (time,pose)=>{
     for(const {mesh,entries,fixed} of groups)entries.forEach(({node,size,angle},i)=>{
       const phase=i*2.4+angle;
       const spin=fixed?angle:angle+.16*sin(time*1.1+phase);
       matrix.makeRotationZ(fixed?phase:.08*sin(time*1.52+phase));
-      matrix.multiply(tilt.makeRotationY(spin)).scale(point.setScalar(size));
+      const growth=fixed?pose.bloom:pose.grow;
+      const start=fixed?.62*i/entries.length:.66;
+      const reveal=T.MathUtils.smoothstep(growth,start,start+.32)*(1-T.MathUtils.smoothstep(pose.scatter,0,.36));
+      matrix.multiply(tilt.makeRotationY(spin)).scale(point.setScalar(size*Math.max(.001,reveal)));
       matrix.setPosition(follow(node,point));
       mesh.setMatrixAt(i,matrix);
     });

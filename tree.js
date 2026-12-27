@@ -23,6 +23,8 @@ function winterTree(canvas) {
   const trunk = new T.Group();
   scene.add(trunk);
   const distance = camera.position.z = 17;
+  const performance=createTreePerformance(T,theme.show);
+  const shells=createFireworks(T,scene,camera,theme.show.shells);
   const at = (r,a,y) => V(sin(a)*r, y, cos(a)*r);
   function mesh(parent,geo,mat,p=V(0,0,0),scale=1) {
     const obj = new T.Mesh(geo,mat);
@@ -55,19 +57,23 @@ function winterTree(canvas) {
     }`;
   const bark=O.bark;
   mesh(trunk,geometry.bark,new T.ShaderMaterial({
-    uniforms:{wind,clock:pointsUniforms.clock},
+    uniforms:{wind,clock:pointsUniforms.clock,...performance.uniforms},
     side:T.DoubleSide,
-    vertexShader:`${breeze}
+    vertexShader:`${breeze}${performance.common}
+      varying float arrival;
       attribute vec3 grain;
       varying vec3 g, n, view;
       void main(){
         g=grain;
+        arrival=growth(position);
         n=normalMatrix*normal;
         view=(modelViewMatrix*vec4(sway(position),1.)).xyz;
         gl_Position=projectionMatrix*vec4(view,1.);
       }`,
     fragmentShader:`
       uniform float clock;
+      uniform vec4 stageShape,stageLight;
+      varying float arrival;
       varying vec3 g, n, view;
       void main(){
         vec3 N=normalize(n), V=normalize(-view);
@@ -90,16 +96,39 @@ function winterTree(canvas) {
         vec3 col=mix(${rawVec(bark.shadow)},${rawVec(bark.copper)},smoothstep(0.18,0.59,light));
         col=mix(col,${rawVec(bark.sun)},smoothstep(0.54,0.83,light));
         col=mix(col,${rawVec(bark.glint)},smoothstep(0.84,1.09,light));
+        float wake=stageShape.x-arrival;
+        if(stageShape.x<1.){
+          float f=smoothstep(-.05,.1,wake);
+          col=mix(vec3(.055,.012,.004)+vec3(.56,.32,.08)*(edge+.15*veins),col,f);
+          col+=vec3(1.,.53,.1)*(veins+edge+.42)*4.*f*(1.-f);
+        }
+        col*=1.+stageLight.y*.58;
+        if(stageShape.z>0.){
+          float dissolve=stageShape.z*1.6+arrival*.38;
+          if(dissolve>.73+grain*.34)discard;
+          col+=smoothstep(.38,.85,dissolve)*vec3(.86,.44,.06);
+        }
         gl_FragColor=vec4(col*(1.-0.48*smoothstep(17.,22.,-view.z)),1.);
       }`
   }));
   const leafMaterial=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
   leafMaterial.onBeforeCompile=shader=>{
     shader.uniforms.wind=wind;
-    shader.vertexShader=breeze+'\n'+shader.vertexShader.replace('#include <begin_vertex>','vec3 transformed=sway(position);');
+    Object.assign(shader.uniforms,performance.uniforms);
+    const varying='varying float leafReveal;\n';
+    shader.vertexShader=breeze+performance.common+varying+shader.vertexShader.replace('#include <begin_vertex>',`
+      vec3 transformed=sway(position);
+      float appear=smoothstep(.0,.1,stageShape.x-growth(position));
+      float vanish=smoothstep(.0,.36,stageShape.z);
+      leafReveal=appear-vanish;`);
+    shader.fragmentShader=varying+shader.fragmentShader.replace('#include <color_fragment>',`
+      #include <color_fragment>
+      if(leafReveal<.08)discard;
+      diffuseColor.rgb*=leafReveal;`);
   };
   mesh(trunk,geometry.leaves,leafMaterial);
   for(const [kind,data] of Object.entries(geometry.layers))points(trunk,data,kind);
+  performance.setLogo(null);
 
   const mounts=shape.mounts;
   for(const node of mounts) {
@@ -110,7 +139,7 @@ function winterTree(canvas) {
     const {x,y:z}=wind.value, h=Math.max(0,p.y+1.5)*0.2;
     return out.set(p.x+x*h,p.y+z*h*p.x*0.17,p.z+z*h);
   }
-  const lanterns=createLanterns(T,trunk,camera,shape,geometry,sway,theme.festival);
+  const lanterns=createLanterns(T,trunk,camera,shape,geometry,sway,theme.festival,performance,theme.show.orbit);
   // 在相片投影和命中测试之前同步树和挂点。
   function pose(time,angle,e,zoom=1,glow=false) {
     if(camera.zoom!==zoom){
@@ -152,8 +181,10 @@ function winterTree(canvas) {
     for(const [name,offset,size] of [['position',0,3],['color',3,3],['size',6,1],['phase',7,1]]) {
       geo.setAttribute(name,new T.InterleavedBufferAttribute(buf,size,offset));
     }
+    if(parent===trunk)performance.attach(geo);
     const mat = new T.ShaderMaterial({
       uniforms:{
+        ...performance.uniforms,
         wind, clock:pointsUniforms.clock, px:pointsUniforms.px,softGlow:pointsUniforms.glow,
         halfView:{value:shimmer.halfView}, passage:{value:shimmer.pass}, brush:{value:shimmer.brush},
         waves:{value:shimmer.waves}, waveCount:{get value(){return shimmer.count}},
@@ -167,6 +198,7 @@ function winterTree(canvas) {
       transparent:true,depthWrite:!layer.additive,
       blending:layer.additive?T.AdditiveBlending:T.NormalBlending,
       vertexShader:`${breeze}
+        ${parent===trunk?performance.common+'attribute vec2 mark;':''}
         uniform float clock, px, uBrightness, uTwinkle, uMinPixel, uTimeScale;
         uniform vec2 uLight, uSpeed, uOpacity;
         uniform vec3 uStar;
@@ -194,6 +226,7 @@ function winterTree(canvas) {
           vAlpha = mix(uOpacity.x,uOpacity.y,hash11(phase*3.1+2.2));
           ${parent===trunk?'vAlpha *= 1.-0.62*smoothstep(17.,22.,-mv.z);':''}
           gl_PointSize = max(uMinPixel,px*size*length(modelMatrix[0].xyz)/-mv.z*mix(1.,uStar.z,star));
+          ${parent===trunk?performance.transform(halo,gleam):''}
           ${gleam?`
           if((brush.y>0.||waveCount>0)&&position.y> -1.85){
             vec2 screen=(gl_Position.xy/gl_Position.w+vec2(1.,-1.))*halfView;
@@ -573,6 +606,8 @@ function winterTree(canvas) {
   function resize(w,h,u,cy,dpr){
     shimmer.halfView.set(w*.5,-h*.5);
     fit=Math.min(O.fitHeight,w/(u*O.fitWidth));
+    performance.resize(fit);
+    shells.resize(w,h,cy,dpr);
     wide=Math.min(1.27,w/(u*16.7));aspect=w/h;
     renderer.setPixelRatio(dpr);
     renderer.setSize(w,h,false);
@@ -586,9 +621,11 @@ function winterTree(canvas) {
   }
   function draw(time,angle,e,wishing) {
     drawDecorations?.(time,angle,e,wishing,trunk.scale.x);
-    trails.visible=e>0.015;
-    trails.scale.set(wide*e,e,e);
-    trails.rotation.y=0.08*sin(angle);
+    const {scatter,logo}=performance.pose;
+    const ring=Math.max(e,scatter*(1-logo));
+    trails.visible=ring>0.015;
+    trails.scale.set(wide*ring,ring,ring);
+    trails.rotation.y=0.08*sin(angle)+(scatter?performance.clock*.12:0);
     renderer.render(scene,camera);
   }
   // 聚合时相片不可见，图片就绪后预先上传纹理，避免首次展开时集中上传。
@@ -600,6 +637,6 @@ function winterTree(canvas) {
     renderer.render(overlay,camera);
     renderer.autoClear=true;
   }
-  return {pose,draw,resize,scene,distance,mounts,overTrunk,preparePhoto,lanterns,shimmer,
+  return {pose,draw,resize,scene,distance,mounts,overTrunk,preparePhoto,lanterns,shimmer,performance,shells,
     prepareOverlay,drawOverlay,sparkFragment:particleFragment(false,true)};
 }

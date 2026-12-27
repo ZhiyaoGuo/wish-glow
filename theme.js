@@ -1,4 +1,4 @@
-// 万福汇聚。夜景与镜头参数集中在 night，沿用已验收的树体、节庆挂饰和灯杖。
+// 演出动画参数集中在 show，沿用已验收的树体、节庆挂饰和灯杖。
 (function () {
   'use strict';
 
@@ -35,8 +35,14 @@
   };
 
   const theme = {
-    version: '0.6.2',
-    name: '万福汇聚',
+    version: '0.7',
+    show: {
+      seconds:{dim:1.25,grow:6,bloom:4,energy:2.6,scatter:2.8,orbit:2,logo:2.6,shine:1.1,gather:3.4,restore:1.1},
+      orbit:{width:7.55,height:2.75,depth:4.2,speed:.18,radius:.195},
+      mark:{width:9.6,height:5.1,resolution:640},
+      shells:{launch:1.12,drag:1.32,gravity:.185,capacity:24000}
+    },
+    name: '视觉动画系统升级',
     background,
     gold,
     red,

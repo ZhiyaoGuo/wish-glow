@@ -120,6 +120,16 @@
       </article>
     </section>
   </dialog>
+  <aside id="showPanel" aria-label="演出调试" hidden>
+    <div class="row"><strong>演出调试</strong><output id="showState"></output><button id="hideShow" aria-label="收起调试面板">×</button></div>
+    <div id="showCues"></div>
+    <div class="row">
+      <button id="pauseShow">暂停</button><button id="replayShow">重播</button><button id="stopShow">结束</button>
+    </div>
+    <label>本地标志<input type="file" id="showFile" accept="image/png,image/svg+xml,.svg,.png"></label>
+    <button id="resetMark">恢复福字</button>
+    <small>Shift + V 收起面板 · Esc 结束演出</small>
+  </aside>
   <script src="vendor/three/three.min.js"></script>
   <script src="night-landscape.js"></script>
   <script src="night-petals.js"></script>
@@ -130,12 +140,15 @@
   <script src="festival-accents.js"></script>
   <script src="lanterns.js"></script>
   <script src="wish-wand.js"></script>
+  <script src="show-particles.js"></script>
+  <script src="fireworks.js"></script>
   <script src="tree.js"></script>
   <script src="gift.js"></script>
   <script src="wish-paper.js"></script>
   <script src="wish-dust.js"></script>
   <script src="wish-inbox.js"></script>
   <script src="wish-show.js"></script>
+  <script src="show.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

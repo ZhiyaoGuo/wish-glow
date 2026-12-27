@@ -1,5 +1,5 @@
 // 按树体局部坐标挂载。程序只读取骨架，不参与树形及粒子随机序列。
-function createLanterns(T,trunk,camera,shape,geometry,sway,options) {
+function createLanterns(T,trunk,camera,shape,geometry,sway,options,performance,orbit) {
   const {sin,cos,min,max}=Math, clamp=x=>min(1,max(0,x));
   const V=()=>new T.Vector3(), mat=()=>new T.Matrix4();
   // 兼容调低分枝密度或原挂点数量的预览，跳过已不存在的节点。
@@ -40,6 +40,21 @@ function createLanterns(T,trunk,camera,shape,geometry,sway,options) {
   const screenPoint=V(), worldScale=V();
   // 挂点随风更新。先在视口中求弧线，再按该帧深度反投影回树的局部坐标。
   const endpoint=V(), projected=V(), inverse=mat();
+  const pose=performance.pose,ringPoint=V();
+  let total=0;
+  // 仅改变送入实例网格的矩阵。命中位置、挂点与祝福的飞行数据不参与星环计算。
+  function orbitMatrix(l,r){
+    const {scatter:f,logo}=pose;
+    const a=l.rank*2*Math.PI/total+performance.clock*orbit.speed;
+    const z=orbit.depth*sin(a),k=worldScale.x*(1-z/camera.position.z);
+    const x=orbit.width*cos(a),y=(orbit.height+logo*.8)*sin(a)+.1*x+.14*sin(3*a);
+    ringPoint.set(x*k,y*k,z).applyMatrix4(inverse);
+    ringPoint.lerpVectors(l.center,ringPoint,f);
+    ringPoint.y+=1.08*sin(Math.PI*f);
+    r=T.MathUtils.lerp(r,orbit.radius*(1-.25*logo)*min(1,23/total),f);
+    l.matrix.scale(vector.setScalar(r)).setPosition(ringPoint);
+    return r;
+  }
   function flyingRadius(l) {
     const {x,y,lift,radius,progress:t}=l.flight;
     const {fullWidth:w,fullHeight:h}=camera.view;
@@ -66,15 +81,21 @@ function createLanterns(T,trunk,camera,shape,geometry,sway,options) {
     // 默认位置一直随风更新，飞出预览的偏移与缩放不覆盖原挂点。
     l.home.set(0,-cord-l.radius*1.055,0).applyMatrix4(swing).add(l.anchor);
     l.center.copy(l.home).add(l.offset);
-    const r=l.flight?flyingRadius(l):l.radius*scale;
+    let r=l.flight?flyingRadius(l):l.radius*scale;
+    const homeRadius=r;
+    const reveal=clamp((pose.grow-.68-l.rank*.13/max(1,total))/.18);
     l.matrix.copy(swing).multiply(rotation.makeRotationY(phase+.09*sin(a*.66)));
-    l.matrix.scale(vector.setScalar(r)).setPosition(l.center);
+    if(pose.scatter&&l.occupied)r=orbitMatrix(l,r);
+    else{
+      r*=max(.001,reveal);
+      l.matrix.scale(vector.setScalar(r)).setPosition(l.center);
+    }
     // 空位继续投影以供选座，灯身、绳和流苏一并移出视锥。
-    if(!l.occupied&&!l.flight)l.matrix.makeTranslation(0,-100,0);
+    if(!l.occupied&&!l.flight||!reveal)l.matrix.makeTranslation(0,-100,0);
     art.shade.setMatrixAt(i,l.matrix);
     art.trim.setMatrixAt(i,l.matrix);
     art.aura.setMatrixAt(i,l.matrix);
-    const detached=!l.occupied||l.flight||scale!==1||l.offset.lengthSq()>0;
+    const detached=!l.occupied||l.flight||scale!==1||l.offset.lengthSq()>0||pose.scatter>.015||reveal<.5;
     temp.copy(swing).setPosition(l.anchor);
     if(detached)temp.makeTranslation(0,-100,0);
     else temp.multiply(rotation.makeTranslation(0,.02,0)).scale(vector.set(1,cord+.02,1));
@@ -90,7 +111,7 @@ function createLanterns(T,trunk,camera,shape,geometry,sway,options) {
     screenPoint.copy(l.world).project(camera);
     const {fullWidth:w,fullHeight:h}=camera.view;
     l.screen.set((1+screenPoint.x)*w/2,(1-screenPoint.y)*h/2);
-    l.pixels=r*worldScale.x*camera.projectionMatrix.elements[5]*h/(2*(camera.position.z-l.world.z));
+    l.pixels=homeRadius*worldScale.x*camera.projectionMatrix.elements[5]*h/(2*(camera.position.z-l.world.z));
   }
 
   function snapshot(l) {
@@ -126,7 +147,19 @@ function createLanterns(T,trunk,camera,shape,geometry,sway,options) {
     l.glimmer=T.MathUtils.lerp(l.glimmer,Number(preview),reduced?1:1-Math.exp(-11*dt));
     art.ignition.setX(l.index,l.kindling&&f<1?sin(f*Math.PI):0);
     const pulse=1-options.breath*(.5+.5*sin(time*l.speed*1.24+l.phase));
-    art.light.setX(l.index,l.power*pulse+l.glimmer*(options.hoverLight*(1-l.power)+.082*l.power));
+    const normal=l.power*pulse+l.glimmer*(options.hoverLight*(1-l.power)+.082*l.power);
+    const rise=clamp(bloomPhase(l)*2);
+    const ceremonial=T.MathUtils.lerp(normal,rise*pulse,pose.ritual);
+    const gain=max(pose.charge,pose.scatter);
+    art.light.setX(l.index,T.MathUtils.lerp(ceremonial,pulse*(1+.28*pose.charge),gain));
+  }
+  const bloomPhase=l=>(pose.bloom-.77*l.rank/max(1,total-1))/.22;
+  function waves(wand){
+    if(!pose.ritual||pose.bloom<=0||pose.bloom>=1)return;
+    for(const l of lights){
+      const t=bloomPhase(l);
+      if(l.occupied&&t>0&&t<1)wand.answer({screen:l.screen,radiusPx:l.pixels},t,false);
+    }
   }
 
   // 仅在指针靠近灯罩时求交。用树体的索引三角形确认前景遮挡，避免选到树背面的灯。
@@ -168,6 +201,9 @@ function createLanterns(T,trunk,camera,shape,geometry,sway,options) {
     trunk.updateWorldMatrix(true,false);
     camera.updateWorldMatrix(true,false);
     worldScale.setFromMatrixScale(trunk.matrixWorld);
+    if(pose.scatter)inverse.copy(trunk.matrixWorld).invert();
+    total=0;
+    for(const l of lights)l.rank=l.occupied?total++:0;
     for(const l of lights){
       l.elapsed=reduced?l.duration:l.elapsed+dt;
       l.settle=reduced?2:Math.min(2,l.settle+dt);
@@ -177,7 +213,7 @@ function createLanterns(T,trunk,camera,shape,geometry,sway,options) {
     interactive=active;
     const hovered=pos?sense(pos.x,pos.y,padding,true):null;
     for(const l of lights)illuminate(l,time,dt,reduced,l===hovered);
-    decorate(time);
+    decorate(time,pose);
     art.finish(time);
     return snapshot(hovered);
   }
@@ -219,7 +255,7 @@ function createLanterns(T,trunk,camera,shape,geometry,sway,options) {
     const l=byId.get(id);
     l.occupied=true;
   }
-  return {update,api,setGlow,occupy,slots:()=>lights.map(snapshot),
+  return {update,api,setGlow,occupy,waves,slots:()=>lights.map(snapshot),
     reviewAt:(x,y)=>hit(x,y,true)?.id};
 }
 
