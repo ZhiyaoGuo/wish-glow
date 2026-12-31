@@ -31,4 +31,23 @@ article small{margin-left:12px;color:#bc9882}
 article p{margin:4px 0 0;font-size:16px;color:#fff0d8;white-space:pre-line}
 article span{color:#efbe76}
 article button{color:#ffc3ae}
+#drawPanel{padding:22px;border:1px solid #efc97266;background:linear-gradient(130deg,#631925,#370e13);border-radius:16px;margin-bottom:26px}
+.lot-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.lot-head :first-child{margin-right:auto}
+#drawPanel strong,#remaining,#drawInfo,summary{color:#ffd78e}
+#prizeForm{padding:0;border:none;background:none;max-width:none;display:grid;grid-template-columns:1.5fr 1.3fr 2fr 1fr;align-items:end;gap:14px;margin:16px 0 22px}
+#prizeForm label{min-width:0;margin:0}
+#prizeForm input,#prizeForm select{margin-top:5px;padding:8px;width:100%;height:44px}
+#prizeForm select{display:block;background:#21070c;border:1px solid #dfab6966;border-radius:9px;font:inherit;color:#f9eed5}
+#prizeForm .repeat{grid-column:1/-2;display:flex;align-items:center;gap:8px;align-self:center}
+#prizeForm [type=checkbox]{width:18px;height:18px;margin:0;accent-color:#ebb759}
+#savePrize{margin:0;padding:8px 0}
+#startDraw,#confirmDraw,#nextDraw{background:linear-gradient(#ffe2a4,#e8b164);color:#531219}
+button:disabled{opacity:.45;cursor:default}
+#records{border-top:1px solid #edbe673d;margin-top:14px;padding-top:14px}
+summary{cursor:pointer}
+#exportDraw{margin-top:10px}
+#history{max-height:300px;overflow:auto}
+#history div{padding:10px 0;border-bottom:1px solid #edbe673d;overflow-wrap:anywhere}
+@media(max-width:760px){#prizeForm{grid-template-columns:1fr 1fr}#prizeForm .repeat{grid-column:1/-1}}
 @media(max-width:640px){#numbers{grid-template-columns:1fr 1fr}header,article,.bar{gap:8px;flex-wrap:wrap}article div{flex-basis:100%}h1{font-size:21px}header img{width:45px}button{padding:8px 11px}}

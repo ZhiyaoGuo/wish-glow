@@ -1,11 +1,11 @@
-// 工号只在本地收件箱中使用。进入演出队列和灯笼快照的都是公开字段。
+// 本地模拟使用生成的参与序号，进入演出队列和灯笼快照的都是公开字段。
 function createWishInbox(onCount,storage) {
   const people=new Map(),history=[],avatars=[],times=[],bag=[];
   const samples=[
     ['林知夏','祝公司新岁展宏图，\n愿我们一路同行，步步生辉！'],
-    ['陈远航','愿公司的每一次远航，\n都有我们并肩的身影。'],
+    ['陈远航','新的一年，愿我能扬帆远航，\n遇见更多好风景。'],
     ['苏晴','祝公司新年再创佳绩，\n祝每一位伙伴平安喜乐！'],
-    ['周明川','愿公司新的一年里，\n每一份耕耘都迎来丰收。'],
+    ['周明川','愿新的一年里，\n每一份耕耘都迎来丰收。'],
     ['许安然','愿公司如春木向荣，\n愿我们带着热爱再出发！'],
     ['陆星河','新年，祝公司蒸蒸日上，\n祝我们心中有光，脚下有路！']
   ];
@@ -16,20 +16,19 @@ function createWishInbox(onCount,storage) {
   function preview(n=history.length){
     const i=n%samples.length;
     const name=n<samples.length?samples[n][0]:surnames[n%surnames.length]+names[(n+Math.floor(n/surnames.length))%names.length];
-    return {name,avatar:avatars[i]??=drawWishAvatar(i),message:samples[i][1]};
+    return {name,kind:i===1||i===3?'wish':'blessing',avatar:avatars[i]??=drawWishAvatar(i),message:samples[i][1]};
   }
-  function receive({employeeNo,name,avatar,message},submittedAt=new Date().toISOString()){
-    const number=employeeNo.trim().toUpperCase();
-    if(!number||people.has(number))return false;
-    const brief={id:'wish-'+(people.size+1),name,avatar,message};
-    people.set(number,{...brief,employeeNo:number,submittedAt,won:false});
+  function receive({participantId,name,avatar,message,kind},submittedAt=new Date().toISOString()){
+    if(!participantId||people.has(participantId))return false;
+    const brief={id:'wish-'+(people.size+1),name,avatar,message,kind};
+    people.set(participantId,{...brief,submittedAt,won:false});
     history.push(brief);
     // 本轮尚未结束时，新祝福只加入未抽取的部分。
     if(bag.length)bag.splice(Math.floor(Math.random()*(bag.length+1)),0,history.length-1);
     onCount(people.size);
     return true;
   }
-  // 只保存模拟序号所需的时间与播放进度。姓名、工号和头像均不写入存储。
+  // 只保存模拟序号所需的时间与播放进度。姓名和头像均不写入存储。
   function save(){
     try{storage?.setItem(key,JSON.stringify({times,done,litSeats,bag,last}))}
     catch{storage=null}
@@ -37,7 +36,7 @@ function createWishInbox(onCount,storage) {
   function simulate(count=1,restore=null){
     for(let i=0;i<count;i++){
       const time=restore?.[i]??new Date().toISOString();
-      if(receive({employeeNo:'DEMO-'+(times.length+1),...preview()},time))times.push(time);
+      if(receive({participantId:times.length+1,...preview()},time))times.push(time);
     }
     if(!restore)save();
   }

@@ -185,6 +185,14 @@ function createWishShow(tree,wand,canvas,inbox,reduce,style) {
     if(!reviewing)return;
     items=[];reviewing=false;
   }
+  function suspend(){
+    request=null;
+    closeReview();
+    for(const item of items)if(!item.landed){
+      lamps.returnHome(item.id);
+      lamps.setBrightness(item.id,item.original,0);
+    }
+  }
   // 轨迹按时间采样，帧率变化不会改变彗尾的长度。
   function comet(point,scale,life,alpha,head,age) {
     if(alpha<=0)return;
@@ -305,7 +313,7 @@ function createWishShow(tree,wand,canvas,inbox,reduce,style) {
     }
   }
   return {
-    resize,step,effects,overlay,review,closeReview,covers,restore,remove,
+    resize,step,effects,overlay,review,closeReview,covers,restore,remove,suspend,
     get active(){return !!items.length},
     get reviewing(){return reviewing},
     get dim(){

@@ -36,7 +36,7 @@
   }else if(live||(/^https?:\/\//i.test(mobileUrl)&&URL.canParse(mobileUrl)&&qrSrc&&URL.canParse(qrSrc,document.baseURI))){
     const code=new Image();
     if(live)code.style.padding='0';
-    code.alt='扫码打开祝福提交页';
+    code.alt='扫码点亮心愿灯';
     code.onload=()=>{
       if(code.naturalWidth===code.naturalHeight)$('#qrPlaceholder').replaceWith(code);
     };
@@ -144,10 +144,10 @@
   $('#next').onclick=()=>show(selected+1);
   $('#prev').onclick=()=>show(selected-1);
   function review(source){
-    if(showControl.busy){say('演出结束后可回顾祝福');return}
-    if(inbox.paused){say('祝福展示已暂停');return}
-    if(inbox.visible===0){say('暂无可回顾的祝福');return}
-    if(!inbox.count){say('还没有收到祝福');return}
+    if(showControl.busy){say('演出结束后可回顾心意');return}
+    if(inbox.paused){say('心意展示已暂停');return}
+    if(inbox.visible===0){say('暂无可回顾的心意');return}
+    if(!inbox.count){say('还没有收到心意');return}
     if(wishShow.review(source)&&wishShow.active){
       $('#review span').textContent='本组后回顾';
       $('#review').disabled=true;
@@ -158,13 +158,23 @@
     review(event.detail.id);
   });
   $('#review').onclick=()=>review();
+  const lottery=document.documentElement.dataset.lottery==='1'?createLottery(tree,inbox,showControl,wand,$('#snow'),reduce,theme.lottery,()=>{
+    cancelPointer();
+    for(const dialog of [guide,card,mock])if(dialog.open)dialog.close();
+    wishShow.suspend();
+    selected=-1;wish=rings=false;
+    $('#review').disabled=false;
+    $('#review span').textContent='心意回顾';
+    refresh();
+    notice.hidden=true;
+  }):null;
   inbox.connect?.(wishShow,()=>{
     if(!wishShow.reviewing){
-      $('#review span').textContent='祝福回顾';
+      $('#review span').textContent='心意回顾';
       $('#review').disabled=false;
       refresh();
     }
-  });
+  },lottery);
   for(const button of mock.querySelectorAll('[data-batch]')){
     button.onclick=()=>{
       inbox.simulate(Number(button.dataset.batch));
@@ -172,12 +182,15 @@
     };
   }
   $('#clearMock').onclick=()=>{
-    if(confirm('清空本标签页的模拟祝福和播放进度？')){
+    if(confirm('清空本标签页的模拟心意和播放进度？')){
       inbox.clear();
       location.reload();
     }
   };
-  $('#lottery').onclick=()=>say('幸运抽奖暂未开放');
+  if(lottery){
+    $('#lottery').hidden=false;
+    $('#lottery').onclick=()=>lottery.start();
+  }
   $('#guide').onclick=()=>guide.showModal();
   for(const dialog of [guide,card,mock]){
     dialog.onclick=event=>{
@@ -375,6 +388,7 @@
   const treeView=()=>available()&&!showControl.busy;
   // 多人播放期间只接收可见挂灯的回顾请求，等本批落位后再展开。
   stage.addEventListener('click',ev=>{
+    if(lottery?.active){lottery.click(ev.clientX,ev.clientY);return}
     if(!wishShow.active||wishShow.reviewing||wishShow.covers(ev.clientX,ev.clientY))return;
     const id=tree.lanterns.reviewAt(ev.clientX,ev.clientY);
     if(id)review(id);
@@ -383,7 +397,7 @@
   function track(ev){
     const {clientX:x,clientY:y}=ev;
     const target=dragging?document.elementFromPoint(x,y):ev.target;
-    tip=target===world&&y>=top&&y<=bottom?{x,y,touch:ev.pointerType==='touch'}:null;
+    tip=target===world&&(lottery?.ready||y>=top&&y<=bottom)?{x,y,touch:ev.pointerType==='touch'}:null;
   }
   function lampAt(){
     if(!tip||!treeView())return null;
@@ -438,6 +452,7 @@
     }
   };
   document.addEventListener('keydown',ev=>{
+    if(lottery?.active){lottery.key(ev);return}
     if(ev.code==='KeyV'&&ev.shiftKey&&!ev.ctrlKey&&!ev.altKey&&!ev.metaKey){
       if(!ev.repeat&&!modalOpen())showControl.toggle();
       return;
@@ -482,10 +497,11 @@
     const moving=photos.some(p=>p.zoom>0);
     const reviewing=wishShow.reviewing,playing=wishShow.active;
     showControl.step(dt,available()&&!dragging&&!moving);
-    wishShow.step(dt,treeView()&&!dragging&&!moving,modalOpen());
+    lottery?.step(dt,tip);
+    if(!lottery?.active)wishShow.step(dt,treeView()&&!dragging&&!moving,modalOpen());
     if(!playing&&wishShow.active)notice.hidden=true;
     if(!reviewing&&wishShow.reviewing){
-      $('#review span').textContent='祝福回顾';
+      $('#review span').textContent='心意回顾';
       $('#review').disabled=false;
       refresh();
       $('#dismissWish').focus({preventScroll:true});
@@ -506,22 +522,23 @@
     const camera=theme.night.camera;
     viewZoom=night.effects.autoCamera&&!reduce.matches?1+camera.zoom*sin(cameraTime*2*PI/camera.period)*(1-e):1;
     tree.pose(time,yaw,e,viewZoom,night.effects.glow);
-    const visible=treeView(),aim=wand.aim(visible,tip);
-    const sense=visible&&!dragging?.moved;
+    const visible=treeView()||lottery?.ready,aim=wand.aim(visible,tip);
+    const sense=visible&&!lottery?.active&&!dragging?.moved;
     const near=tree.lanterns.update(time*theme.animation.speed,dt,reduce.matches,sense,
       aim,aim?wand.radius:0);
-    stage.style.cursor=wishShow.active||showControl.running?'default':visible&&tip&&!tip.touch?'none':dragging?'grabbing':
+    stage.style.cursor=visible&&tip&&!tip.touch?'none':wishShow.active||showControl.running?'default':dragging?'grabbing':
       wish||selected>=0||hover&&overTrunk(hover.x,hover.y)?'pointer':'grab';
     photos.forEach((p,i)=>place(p,i,dt,e));
-    shade.material.opacity=max(wishShow.dim,0.27*max(0,...photos.map(p=>ease(p.zoom))));
+    shade.material.opacity=lottery?.active?0:max(wishShow.dim,0.27*max(0,...photos.map(p=>ease(p.zoom))));
     shade.visible=shade.material.opacity>0;
     night.draw(time,reduce.matches||showControl.paused?0:dt,moving?0.12:1,1-e,viewZoom);
     wand.draw(time,dt,visible,near);
     if(showControl.blooming&&!reduce.matches)tree.lanterns.waves(wand);
-    wishShow.effects();
+    if(lottery?.active)lottery.paint(w,h);
+    else wishShow.effects();
     tree.draw(time,yaw,e,wish);
     night.reflect(now,time,max(e,tree.performance.pose.scatter),viewZoom);
-    wishShow.overlay();
+    if(!lottery?.active)wishShow.overlay();
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

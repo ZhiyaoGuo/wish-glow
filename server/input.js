@@ -20,16 +20,16 @@ async function readJSON(req){
 }
 function validate(body){
   const text=s=>typeof s==='string'?s.trim():'';
-  const employee=text(body.employeeNo).normalize('NFKC').toUpperCase();
+  const kind=body.kind===undefined?'blessing':body.kind;
+  if(!['blessing','wish'].includes(kind))throw new InputError('请选择公司祝福或新年愿望');
   const name=text(body.name).normalize('NFC');
   const message=text(body.message).replace(/\r\n?/g,'\n');
   const request=text(body.requestId);
   const forbidden=/[\p{Cc}\u202a-\u202e\u2066-\u2069\u200b\ufeff]/u;
-  if(!/^[A-Z0-9][A-Z0-9._-]{0,31}$/.test(employee))throw new InputError('请填写有效工号，最长 32 位');
-  if(!name||Array.from(name).length>20||forbidden.test(name))throw new InputError('姓名请填写 1 至 20 个字');
-  if(!message||Array.from(message).length>60||forbidden.test(message.replaceAll('\n','')))throw new InputError('祝福请填写 1 至 60 个字');
+  if(!name||Array.from(name).length>20||forbidden.test(name))throw new InputError('姓名或昵称请填写 1 至 20 个字');
+  if(!message||Array.from(message).length>60||forbidden.test(message.replaceAll('\n','')))throw new InputError('内容请填写 1 至 60 个字');
   if(!/^[A-Za-z0-9_-]{16,80}$/.test(request))throw new InputError('请刷新页面重新提交');
-  return {employee,name,message,request};
+  return {kind,name,message,request};
 }
 // 只接收移动页裁剪后的 JPEG，解码限制和重新编码均在服务端执行。
 async function avatar(value){

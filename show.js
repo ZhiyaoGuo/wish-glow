@@ -22,7 +22,7 @@ function createStageShow(tree,reduce,say){
   }
   function updatePanel(){
     if(!busy()&&finish){finish();finish=null}
-    output.textContent=(pending?'等候 · ':'')+labels[pending||state];
+    output.textContent=(pending?'等候 · ':'')+(labels[pending||state]||'幸运抽奖');
     pauseButton.textContent=paused?'继续':'暂停';
     pauseButton.disabled=!busy();
   }
@@ -58,6 +58,11 @@ function createStageShow(tree,reduce,say){
     if((name==='SCATTER'&&pose.scatter>.98&&!pose.logo)||(name==='DORMANT'&&pose.grow===0)||
       (name==='LOGO'&&pose.logo>.98)||(name==='ENERGY'&&pose.charge>.98))restore();
     switch(name){
+      case 'LOTTERY':
+        energy();scatter();
+        add('SPIN',WishGlowTheme.lottery.spin,cloud,true);
+        break;
+      case 'RESULT':add('SPIN',.01,cloud,true);break;
       case 'DORMANT':add(name,S.dim,dark,true);break;
       case 'OPENING':
       case 'GROWING':
@@ -91,6 +96,7 @@ function createStageShow(tree,reduce,say){
     next();
   }
   function play(name){
+    if(fx.lottery)return;
     if(!Object.hasOwn(labels,name))throw new RangeError('未知演出');
     paused=false;
     if(name!=='IDLE')last=name;
@@ -115,7 +121,7 @@ function createStageShow(tree,reduce,say){
     sky.style.opacity=front.style.opacity=String(Math.max(.12,fade));
     if(t===1&&!cue.hold)next();
   }
-  function pause(){paused=busy();updatePanel()}
+  function pause(){if(fx.lottery)return;paused=busy();updatePanel()}
   function resume(){paused=false;updatePanel()}
   const stop=()=>play('IDLE'), replay=()=>play(last);
   const api=Object.freeze({play,pause,resume,stop,replay,status,whenIdle:()=>finished,setLogo:fx.setLogo});
@@ -140,7 +146,14 @@ function createStageShow(tree,reduce,say){
   };
   panel.querySelector('#resetMark').onclick=()=>{file.value='';api.setLogo(null)};
   updatePanel();
-  return {step,stop,toggle:()=>panel.hidden=!panel.hidden,get busy(){return busy()},
+  function lottery(action){
+    panel.hidden=true;
+    paused=false;
+    if(!finish)finished=new Promise(resolve=>{finish=resolve});
+    begin(action);
+  }
+  return {step,stop,lottery,get spinning(){return state==='SPIN'?elapsed/(reduce.matches?Math.min(.8,cue.duration):cue.duration):0},
+    toggle:()=>panel.hidden=!panel.hidden,get busy(){return busy()},
     get running(){return !!cue},get blooming(){return state==='BLOOM'&&cue.target===lit},
     get paused(){return paused}};
 }

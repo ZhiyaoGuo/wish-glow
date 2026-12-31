@@ -33,8 +33,34 @@
       </div>
       <p id="saved" role="status"></p>
       <div id="numbers"></div>
-      <h2>祝福列表</h2>
-      <p>新祝福排在前面。紧急隐藏会立即撤下祝福并移出回顾，保留员工的抽奖资格。</p>
+      <section hidden id="drawPanel">
+        <div class="lot-head"><h2>幸运抽奖</h2><span id="remaining"></span></div>
+        <p>大屏点击「幸运抽奖」即可自动开奖。预设奖项按创建顺序各抽一次，无预设时每次抽 1 人。需要现场手动选灯时，在这里点「开始抽奖」。</p>
+        <form id="prizeForm">
+          <label>当前奖项<select id="prizes"><option value="">新建奖项</option></select></label>
+          <label>奖项名称<input id="award" maxlength="24" required placeholder="如 一等奖"></label>
+          <label>奖品名称<input id="gift" maxlength="48" required placeholder="如 新春大礼包"></label>
+          <label>中奖人数<input id="quantity" type="number" min="1" required value="1"></label>
+          <label class="repeat"><input id="repeats" type="checkbox">允许往轮中奖者再次中奖</label>
+          <button id="savePrize">保存奖项</button>
+        </form>
+        <div class="lot-head">
+          <strong id="roundStatus"></strong>
+          <button id="startDraw">开始抽奖</button>
+          <button id="confirmDraw" hidden>确认结果</button>
+          <button id="nextDraw" hidden>下一轮抽奖</button>
+          <button id="exitDraw" hidden>退出抽奖</button>
+        </div>
+        <p id="drawInfo" role="status"></p>
+        <details id="records">
+          <summary>中奖记录 <span id="recordCount"></span></summary>
+          <button id="exportDraw">导出中奖名单 CSV</button>
+          <p id="exportPath" role="status"></p>
+          <div id="history"></div>
+        </details>
+      </section>
+      <h2>心意列表</h2>
+      <p>最新提交排在前面。紧急隐藏会立即从大屏和回顾中撤下这份心意，保留原记录。</p>
       <div id="list"></div>
     </section>
   </main>

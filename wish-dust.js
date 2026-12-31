@@ -117,7 +117,7 @@ function createWishDust(tree,style,resolution=1800) {
   tree.prepareOverlay(scene);
   let prepared;
   function prepare(brief) {
-    if(prepared&&brief.avatar===prepared.avatar&&brief.name===prepared.name&&brief.message===prepared.message)return;
+    if(prepared&&brief.kind===prepared.kind&&brief.avatar===prepared.avatar&&brief.name===prepared.name&&brief.message===prepared.message)return;
     drawWishPaper(canvas,brief,style);
     paper.needsUpdate=true;
     tree.preparePhoto(paper);

@@ -9,6 +9,7 @@
   <title>万愿生辉</title>
   <script src="theme.js"></script>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="lottery.css">
   <link rel="stylesheet" href="gift.css">
 </head>
 <body>
@@ -36,7 +37,7 @@
   </main>
   <header>
     <h1>万愿生辉</h1>
-    <span class="motto">每一份祝福，都汇聚成光。</span>
+    <span class="motto">每一份心意，都汇聚成光</span>
     <div class="row info">
       <button id="guide" aria-label="操作说明" aria-haspopup="dialog"><svg><use href="#help"/></svg>操作说明</button>
     </div>
@@ -44,24 +45,24 @@
 
   <!-- 手机页上线后，填写实际地址及对应的本地黑白码图。 -->
   <aside id="qrCard" aria-labelledby="qrTitle" data-mobile-url="" data-qr-src="">
-    <h2 id="qrTitle">扫码送祝福</h2>
+    <h2 id="qrTitle">扫码点亮心愿灯</h2>
     <div class="qr-square">
       <div id="qrPlaceholder">
         <svg aria-hidden="true"><use href="#letter"/></svg>
         二维码待配置
       </div>
     </div>
-    <p>发送祝福，参与幸运抽奖</p>
-    <span id="count" aria-live="polite" aria-atomic="true">已收到 <b>0</b> 份祝福</span>
+    <p>送上新春祝福，<wbr>许下新年愿望</p>
+    <span id="count" aria-live="polite" aria-atomic="true">已汇聚 <b>0</b> 份心意</span>
   </aside>
 
   <div id="toolbar">
     <div id="middle" class="row">
       <div id="actions" class="row">
-        <button id="review" class="pill"><svg><use href="#history"/></svg><span>祝福回顾</span></button>
-        <button id="lottery" class="pill"><svg><use href="#parcel"/></svg>幸运抽奖</button>
+        <button id="review" class="pill"><svg><use href="#history"/></svg><span>心意回顾</span></button>
+        <button hidden id="lottery" class="pill"><svg><use href="#parcel"/></svg>幸运抽奖</button>
       </div>
-      <button id="dismissWish" class="pill" hidden><svg><use href="#close"/></svg>收起祝福</button>
+      <button id="dismissWish" class="pill" hidden><svg><use href="#close"/></svg>收起心意</button>
       <div id="viewer" hidden class="row pill">
         <button id="prev" aria-label="上一张"><svg><use href="#arrow"/></svg></button>
         <span id="page" aria-live="polite"></span>
@@ -72,17 +73,51 @@
     <button class="circle" id="expand" aria-label="全屏" title="全屏"><svg><use href="#full"/></svg></button>
   </div>
 
+  <section id="raffle" aria-label="幸运抽奖" hidden>
+    <div id="spinTitle">
+      <div class="silk-rule">幸 运 抽 奖</div>
+      <h2 id="prizeTitle"></h2>
+      <p id="prizeGift"></p>
+      <p id="spinGuide" aria-live="polite"></p>
+    </div>
+    <div id="scroll" hidden>
+      <div class="parchment">
+        <svg class="cloudPattern" viewBox="0 0 900 500" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <pattern id="cloudTile" width="94" height="47" patternUnits="userSpaceOnUse">
+              <path d="M0 47a47 47 0 0 1 94 0M6 47a41 41 0 0 1 82 0M12 47a35 35 0 0 1 70 0M18 47a29 29 0 0 1 58 0M24 47a23 23 0 0 1 46 0M30 47a17 17 0 0 1 34 0M36 47a11 11 0 0 1 22 0"/>
+            </pattern>
+            <g id="giltCorner">
+              <path d="M20 110V22h135M20 64h20V42h24V22M46 22v9H30v18H20m31-7v20h22V42H63v11H51m22-11h34l9-9h32"/>
+              <path d="M20 96h11l9-9V64m-9 10h49c22 0 11-23 4-14s6 10 15 5q26-17 46-9m-88 52q19-32 47-21c14 6 23-5 14-10s-12 9 5 7h52"/>
+            </g>
+          </defs>
+          <rect width="900" height="500" fill="url(#cloudTile)" stroke="none" opacity=".095"/>
+          <use href="#giltCorner"/><use href="#giltCorner" transform="translate(900 0) scale(-1 1)"/>
+            <use href="#giltCorner" transform="translate(7 494) scale(.68 -.68)"/>
+            <use href="#giltCorner" transform="translate(893 494) scale(-.68 -.68)"/>
+        </svg>
+        <div class="silk-rule">恭 喜 获 奖</div>
+        <h2 id="wonPrize"></h2>
+        <p id="wonGift"></p>
+        <div id="winners" aria-live="polite"></div>
+        <span id="winnerPage"></span>
+        <span class="prizeSeal" aria-hidden="true">贺</span>
+      </div>
+      <i class="roller"></i><i class="roller right"></i>
+    </div>
+  </section>
   <div role="status" id="notice" hidden></div>
   <dialog id="helpDialog" aria-labelledby="helpTitle">
     <form method="dialog"><button class="circle" aria-label="关闭说明"><svg><use href="#close"/></svg></button></form>
     <h2 id="helpTitle">操作说明</h2>
     <p>移动鼠标挥动灯杖，用焰心对准暗灯，点击点亮。触屏可直接轻点灯笼。</p>
-    <p>左右拖动或按 ← / → 旋转祈愿树。点击树干查看年会祝福。收到祝福后，点击任意灯笼或「祝福回顾」随机回看。</p>
-    <p>按 Tab 选择按钮，按回车确认。按 Esc 关闭弹窗或收起祝福。</p>
+    <p>左右拖动或按 ← / → 旋转祈愿树。点击树干查看年会祝福。收到心意后，点击任意灯笼或「心意回顾」随机回看。</p>
+    <p>按 Tab 选择按钮，按回车确认。按 Esc 关闭弹窗或收起心意。</p>
   </dialog>
   <dialog id="mockDialog" aria-labelledby="mockTitle">
     <form method="dialog"><button class="circle" aria-label="关闭测试面板"><svg><use href="#close"/></svg></button></form>
-    <h2 id="mockTitle">模拟送祝福</h2>
+    <h2 id="mockTitle">模拟提交心意</h2>
     <p id="mockStatus"></p>
     <div class="row">
       <button class="pill" data-batch="1">1 人</button>
@@ -150,6 +185,7 @@
   <script src="live-inbox.js"></script>
   <script src="wish-show.js"></script>
   <script src="show.js"></script>
+  <script src="lottery.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

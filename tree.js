@@ -141,8 +141,11 @@ function winterTree(canvas) {
   }
   const lanterns=createLanterns(T,trunk,camera,shape,geometry,sway,theme.festival,performance,theme.show.orbit);
   // 在相片投影和命中测试之前同步树和挂点。
+  let normalOffset=0;
   function pose(time,angle,e,zoom=1,glow=false) {
-    if(camera.zoom!==zoom){
+    const offset=normalOffset*(1-(performance.lottery?.center||0));
+    if(camera.zoom!==zoom||camera.view.offsetY!==offset){
+      camera.view.offsetY=offset;
       camera.zoom=zoom;
       camera.updateProjectionMatrix();
       pointsUniforms.px.value=pixelScale*zoom;
@@ -612,7 +615,8 @@ function winterTree(canvas) {
     renderer.setPixelRatio(dpr);
     renderer.setSize(w,h,false);
     camera.fov=360/PI*Math.atan(h/(2*u*distance));
-    camera.setViewOffset(w,h,0,h/2-cy,w,h);
+    normalOffset=h/2-cy;
+    camera.setViewOffset(w,h,0,normalOffset,w,h);
     camera.updateProjectionMatrix();
     pixelScale=u*distance*dpr;
     pointsUniforms.px.value=pixelScale*camera.zoom;

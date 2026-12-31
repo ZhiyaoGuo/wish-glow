@@ -21,6 +21,13 @@ form,section{border:1px solid #dfac5c99;background:linear-gradient(150deg,#6b192
 .portrait span{position:absolute;bottom:1px;right:0;border-radius:50%;width:23px;background:var(--gold);color:#610e16;font:21px/23px sans-serif}
 .portrait input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .portrait small{font-size:12px;color:#ebc7a3}
+#loading{margin:70px auto;text-align:center;color:var(--gold)}
+.tabs{display:flex;margin:17px 0 12px;padding:4px;background:#2b040c99;border:1px solid var(--line);border-radius:14px}
+.tabs label{position:relative;flex:1;margin:0;text-align:center;cursor:pointer;color:#efc89f}
+.tabs input{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;cursor:pointer}
+.tabs span{display:block;border-radius:10px;font:700 17px/40px var(--brush);letter-spacing:.12em}
+.tabs input:checked+span{background:linear-gradient(155deg,#ac3024,#70131b);box-shadow:inset 0 0 0 1px #ffcb7eaa;color:#ffe3a2}
+.tabs input:focus-visible+span{outline:2px solid var(--gold)}
 button{font:inherit;color:var(--gold);border:none;background:none;cursor:pointer}
 button:disabled{opacity:.65;cursor:wait}
 label{display:block;margin:13px 0 6px;letter-spacing:.06em}
@@ -38,11 +45,18 @@ output{float:right;color:#d8ac8b;font-size:13px}
 #error{color:#ffd68f;margin:10px 0 0;text-align:center;font-size:14px}
 #error:empty{display:none}
 footer{margin:15px 0 0;letter-spacing:.09em}
-section{margin-top:36px;padding:12px 12px 40px}
-section img{width:75%;max-width:270px;filter:drop-shadow(0 0 32px #ff9017a6);animation:light 1s ease-out,swing 3s ease-in-out 1s infinite alternate;transform-origin:50% 8%}
+section{margin-top:22px;padding:0 0 18px;background:none;border:0;box-shadow:none}
+.lamp{display:block;width:clamp(105px,18vh,156px);margin:0 auto;filter:drop-shadow(0 0 25px #ff9017a6);animation:light 1s ease-out,swing 3s ease-in-out 1s infinite alternate;transform-origin:50% 8%}
 h2{font-size:clamp(20px,5.6vw,27px);letter-spacing:.03em;outline:none!important}
-section p{letter-spacing:.1em;margin:8px 0}
-section strong{display:block;padding-top:26px;margin:26px auto 0;width:80%;border-top:1px solid var(--line);font:700 22px var(--brush);color:var(--gold)}
+article{position:relative;isolation:isolate;padding:30px 10% 46px;margin:24px auto;box-shadow:0 14px 34px #25000680;color:#502012;font:700 19px/1.55 var(--brush);overflow-wrap:anywhere}
+#paper{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+#portrait{display:block;margin:0 auto 8px;border-radius:50%;background:#fff3d7;border:2px solid #b27b32;outline:1px solid #90501a;outline-offset:2px}
+#sender{display:block;color:#a62319}
+#kind{display:flex;justify-content:center;gap:10px;align-items:center;font-size:15px;color:#8f4d1c;letter-spacing:.16em}
+#kind:before,#kind:after{content:"";width:12%;height:1px;background:#c38b41}
+#words{white-space:pre-wrap;margin:13px 0 0}
+article i{position:absolute;bottom:18px;right:10%;transform:rotate(-5deg);background:#b52b1b;color:#fff3d7;font:700 12px/1 var(--brush);padding:2px;outline:1px solid #b52b1b;outline-offset:1px}
+#receiptText{font:20px/1.5 var(--brush);color:var(--gold);letter-spacing:.04em;margin:0}
 @keyframes swing{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
 @keyframes drift{from{translate:0 30px;opacity:.35}to{translate:18px -70px;opacity:.9}}
 @keyframes light{from{transform:scale(.6);filter:brightness(.25)}70%{filter:brightness(1.65)}}

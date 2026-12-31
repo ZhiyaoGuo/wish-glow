@@ -45,6 +45,27 @@ function createLanterns(T,trunk,camera,shape,geometry,sway,options,performance,o
   // 仅改变送入实例网格的矩阵。命中位置、挂点与祝福的飞行数据不参与星环计算。
   function orbitMatrix(l,r){
     const {scatter:f,logo}=pose;
+    const draw=performance.lottery;
+    if(draw){
+      const {fullWidth:w,fullHeight:h,offsetY}=camera.view;
+      const a=l.rank*2*Math.PI/total+draw.angle;
+      const picked=draw.picked===l.id,fly=picked?draw.flight:0;
+      const z=T.MathUtils.lerp(orbit.depth*sin(a),10,fly);
+      const k=2*(camera.position.z-z)/(camera.projectionMatrix.elements[5]*h);
+      const {width,height,tilt}=draw.orbit;
+      const x=w*width*cos(a)*(1-fly);
+      const y=h*(height*sin(a)-tilt*cos(a))*(1-fly)-h*.1*sin(fly*Math.PI);
+      ringPoint.set(x*k,(-y-offsetY)*k,z).applyMatrix4(inverse);
+      ringPoint.lerpVectors(l.center,ringPoint,f);
+      ringPoint.y+=1.08*sin(Math.PI*f);
+      const base=min(w*.024,h*.038)*min(1,20/total)*(1+.22*sin(a));
+      const px=T.MathUtils.lerp(base*(draw.hover===l.id?1.18:1),h*.137,fly)*(1-(picked?draw.unfold*.999:draw.dim*.33));
+      r=T.MathUtils.lerp(r,px*k/worldScale.x,f);
+      l.matrix.scale(vector.setScalar(r)).setPosition(ringPoint);
+      const dot=draw.orbs[l.rank]??={};
+      Object.assign(dot,{id:l.id,x:x+w/2,y:y+h/2,r:px,z,a});
+      return r;
+    }
     const a=l.rank*2*Math.PI/total+performance.clock*orbit.speed;
     const z=orbit.depth*sin(a),k=worldScale.x*(1-z/camera.position.z);
     const x=orbit.width*cos(a),y=(orbit.height+logo*.8)*sin(a)+.1*x+.14*sin(3*a);
@@ -151,7 +172,15 @@ function createLanterns(T,trunk,camera,shape,geometry,sway,options,performance,o
     const rise=clamp(bloomPhase(l)*2);
     const ceremonial=T.MathUtils.lerp(normal,rise*pulse,pose.ritual);
     const gain=max(pose.charge,pose.scatter);
-    art.light.setX(l.index,T.MathUtils.lerp(ceremonial,pulse*(1+.28*pose.charge),gain));
+    const draw=performance.lottery;
+    let power=T.MathUtils.lerp(ceremonial,pulse*(1+.28*pose.charge),gain);
+    if(draw&&l.occupied){
+      if(draw.picked===l.id||draw.hover===l.id){
+        power*=1.35;
+        art.ignition.setX(l.index,draw.picked===l.id?draw.dim:.52);
+      }else power*=1-draw.dim*.965;
+    }
+    art.light.setX(l.index,power);
   }
   const bloomPhase=l=>(pose.bloom-.77*l.rank/max(1,total-1))/.22;
   function waves(wand){

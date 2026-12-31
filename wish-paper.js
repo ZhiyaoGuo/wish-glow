@@ -150,12 +150,15 @@ function drawWishPaper(canvas,brief,style) {
     }
     c.restore();
   }
+  // 手机页沿用同一张笺纸，用可换行的 HTML 文字适配竖屏。
+  if(!brief){c.restore();return}
   // 中央头像与姓名
   const {avatar,name,message}=brief;
   circle(450,143,86,style.paper[2],foil,4);
   circle(450,143,79,null,bronze,1.6);
   c.save();circle(450,143,76);c.clip();c.drawImage(avatar,374,67,152,152);c.restore();
-  for(const dir of [-1,1]){
+  const nameWidth=Math.min(660,Math.max(175,Array.from(name).length*42));
+  if(nameWidth===175)for(const dir of [-1,1]){
     c.save();c.translate(450,270);c.scale(dir,1);
     path('M99 0H223M120 -4H188',foil,1.8);
     path('M101 0L113 -6L125 0L113 6Z',null,0,foil);
@@ -163,7 +166,9 @@ function drawWishPaper(canvas,brief,style) {
   }
   c.textAlign='center';c.textBaseline='middle';
   c.fillStyle=style.seal;c.font='bold 42px STKaiti,KaiTi,SimSun,serif';
-  c.fillText(name,450,272,175);
+  c.fillText(name,450,272,nameWidth);
+  c.font='bold 34px STKaiti,KaiTi,SimSun,serif';
+  c.fillText(brief.kind==='wish'?'新年愿望':'公司祝福',695,143);
   c.font='bold 50px STKaiti,KaiTi,SimSun,serif';c.fillStyle=style.ink;
   let lines=message.split('\n');
   if(lines.length>2||lines.some(line=>Array.from(line).length>15)){

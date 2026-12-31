@@ -2,7 +2,7 @@
 function createTreePerformance(T,options){
   const pose={grow:1,bloom:1,ritual:0,scatter:0,logo:0,charge:0,shine:0};
   const shape=new T.Vector4(1,1,0,0),light=new T.Vector4(0,0,0,1);
-  const uniforms={stageShape:{value:shape},stageLight:{value:light}};
+  const uniforms={stageShape:{value:shape},stageLight:{value:light},drawRing:{value:0}};
   const targets=[];
   let revision=0;
   function attach(geo){
@@ -64,6 +64,7 @@ function createTreePerformance(T,options){
   // 根颈先亮，向上的波前随分枝离轴距离推迟。
   const common=`
     uniform vec4 stageShape,stageLight;
+    uniform float drawRing;
     float growth(vec3 p){
       return min(.89,max(0.,(p.y+3.7)*.095+length(p.xz)*.052));
     }`;
@@ -105,6 +106,13 @@ function createTreePerformance(T,options){
         float fit=stageLight.w;
         vec2 disk=vec2(8.5*cos(a),3.72*sin(a))*r;
         disk.y+=disk.x*.104+.24*sin(phase);
+        if(drawRing>0.){
+          float theta=phase*13.+.21*sec;
+          float band=1.+(seed-.5)*(.08+key*key*.52)+.04*sin(4.*theta+sec);
+          vec2 ring=vec2(8.04*cos(theta),3.48*sin(theta))*band;
+          ring.y+=ring.x*.07-.5;
+          disk=mix(disk,ring,drawRing);
+        }
         float blend=smoothstep(0.,1.,m+(key-.5)*m*(1.-m));
         vec2 goal=mix(disk,mark,blend);
         goal+=vec2(-disk.y,disk.x)*.27*4.*blend*(1.-blend);
@@ -115,11 +123,12 @@ function createTreePerformance(T,options){
         float gleamLine=shine*exp(-2.4*abs(mark.x+mark.y*.42-8.*(shine-.5)));
         float flicker=.65+.35*sin(sec*2.6+phase*5.);
         vec3 gold=mix(vec3(.75,.21,.015),vec3(1.,.75,.24),mix(1.-key,key,m));
+        gold=mix(gold,vec3(.93,.045,.009),drawRing*step(.54,seed));
         v=mix(v,gold*(.56+flicker+gleamLine),f);
         float point=px/17.*fit*(.009+.02*pow(hash11(phase*71.),3.));
         gl_PointSize=mix(gl_PointSize,max(1.,point*${gleam?'5.6':'1.'})*(1.+gleamLine),f);
         float opacity=mix(${gleam?'.74':'.42'},${gleam?'.2':'.86'},m);
-        vAlpha=mix(vAlpha,(.26+.62*flicker)*opacity,f);
+        vAlpha=mix(vAlpha,(.26+.62*flicker)*opacity*(1.-drawRing*.69),f);
       }
       ${halo?`gl_PointSize*=(1.-s)*grow; if(gl_PointSize<1.)mv.z=1.;`:''}
       gl_Position=projectionMatrix*mv;`;
